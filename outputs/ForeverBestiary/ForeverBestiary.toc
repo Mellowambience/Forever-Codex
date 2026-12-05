@@ -6,7 +6,7 @@
 ## X-Curse-Project-ID: 1787762
 ## IconTexture: Interface\AddOns\ForeverBestiary\Media\CodexIcon
 ## SavedVariables: ForeverBestiaryDB, ForeverBestiaryBackup, ForeverBestiaryPrices, ForeverBestiarySupport
-## SavedVariablesPerCharacter: ForeverCodexTales, ForeverCodexPhotos, ForeverCodexClass
+## SavedVariablesPerCharacter: ForeverCodexTales, ForeverCodexClass
 ## AllowLoadGameType: camelot
 ForeverBestiary.lua
 Themes.lua

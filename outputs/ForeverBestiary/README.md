@@ -69,6 +69,9 @@ Use **Theme** in the Bestiary or Campfire Tales to switch both chapters. **Gothi
 | `/fbc tale` | Open Campfire Tales |
 | `/fbc atlas` | Browse your discoveries by zone |
 | `/fbc tale note <text>` | Add a field note while travelling |
+| `/fbc today`, `/fbc bestiary`, `/fbc professions`, `/fbc gold`, `/fbc sell`, `/fbc ledger`, `/fbc class`, `/fbc voices`, `/fbc companions` | Open that chapter directly |
+| `/fbc restore` | Restore the automatic pre-upgrade bestiary backup (asks first) |
+| `/fbc clear` | Clear creature discoveries (asks first; a backup is kept) |
 | Minimap left-click | Open/close |
 | Minimap right-click | Hide button |
 | Drag minimap button | Reposition |
@@ -101,11 +104,11 @@ Loot counts describe items seen, not necessarily acquired; they are not drop rat
 
 Creatures outside target/mouseover/nameplate observations can initially appear as `Creature <ID>` after group credit. Models depend on what the client can resolve. Player pets are not cataloged as wild creatures.
 
-SavedVariables are shared within the same local WoW account data scope. They are written to disk by the game on logout/reload. No cloud service is used. The addon cannot recover kills from before it was enabled. Upgrading from 0.1 preserves discoveries and notes.
+Discoveries, recipes, prices, settings and the support log are saved account-wide (`ForeverBestiaryDB`, `ForeverBestiaryBackup`, `ForeverBestiaryPrices`, `ForeverBestiarySupport`). Campfire Tales drafts and the Class Chapter spell journal are saved per character (`ForeverCodexTales`, `ForeverCodexClass`). The game writes them to disk on logout or reload. No cloud service is used. The addon cannot recover kills from before it was enabled. Upgrading from 0.x preserves discoveries and notes; a schema change first keeps a backup you can restore with `/fbc restore`.
 
 ## Validation
 
-Earlier live checks covered the journal, minimap button, native models, and saved discoveries. Lua 5.1 checks cover migration, kill credit, deduplication, restricted values, observations, filters, notes, journal tabs, and minimap controls. Campfire Tales has automated coverage for recording, draft and archive persistence, retelling excerpts, and combat dismissal. Its layout and controls still need a live Forever check.
+Automated checks (`python work/check_release.py`, plus `node work/test_card_exporter.js` for the offline card exporter) cover migration, kill credit, deduplication, restricted values, journal tabs, Gold Planner pricing, the auction seller, window layout, themes, Campfire Tales, Class Chapter, Sales Ledger and the support log. The card exporter is checked in a real browser for downloaded PNGs. Live checks on a real Forever client remain the final step for each release; the repository's PUBLISHING.md records what has and has not been verified for each release.
 
 Unofficial addon, not affiliated with Blizzard Entertainment. No game models or UI textures are bundled; the game renders its own assets.
 
@@ -116,7 +119,7 @@ The Loot tab shows vendor value per item and an AH listing guide from your own r
 
 Choose a 5% or 15% AH cut to match the auction house you use. Net proceeds assume a successful sale; deposits, failed listings, and demand are excluded. Prices older than two days get a refresh notice instead of a recommendation. Prices are base-item estimates, so equipment variants and an individual item's binding can differ. Bind-on-pickup and quest-bound items are marked as normally untradeable. Use Find prices in the seller, or search the item normally at the AH, to fill missing quotes. The cache is limited to 1,000 items and seven days, isolated by realm and faction.
 
-This build also previews expanded models, encounter-vicinity maps, known-recipe tracking and a small partial reference pack. Native profession and auction capture testing are still pending; this is not the 1.0 release.
+Native profession and auction capture have local test coverage; confirm them with your own Auction House and profession windows, and report anything that looks wrong with `/fbc feedback`.
 
 ## Auction selling (experimental)
 
