@@ -1,5 +1,98 @@
 local _, F = ...
 local serial=0
+local function prefixBytes(value)
+    local ends={}
+    for i=1,#value do
+        local nextByte=value:byte(i+1)
+        if not nextByte or nextByte<128 or nextByte>=192 then ends[#ends+1]=i end
+    end
+    return ends
+end
+
+-- Own the label on addon buttons only; native controls are not modified.
+local function fitLabel(control, nativeSetText, value)
+    nativeSetText(control,value)
+    control.codexClipped=nil
+    local font=F.Safe(control.GetFontString,control)
+    local width=F.Safe(control.GetWidth,control)
+    if not font or not F.IsNumber(width) or width<=14 or type(font.GetFont)~="function" then return end
+    local ok,file,size,flags=pcall(font.GetFont,font)
+    if not ok or not F.IsText(file) or not F.IsNumber(size) then return end
+    if control.codexFitFont~=font then
+        control.codexFitFont,control.codexFontFile,control.codexFontSize,control.codexFontFlags=font,file,size,flags
+    end
+    local original=control.codexFontSize
+    local function setFont(nextSize)
+        return F.Safe(font.SetFont,font,control.codexFontFile,nextSize,control.codexFontFlags)
+    end
+    setFont(original)
+    local function measure()
+        local measured=F.Safe(font.GetUnboundedStringWidth,font)
+        if not F.IsNumber(measured) then measured=F.Safe(font.GetStringWidth,font) end
+        return measured
+    end
+    local available=width-14
+    local measured=measure()
+    if not F.IsNumber(measured) or measured<=available then return end
+    local minimum=math.min(original,math.max(11,original-2))
+    for nextSize=original-1,minimum,-1 do
+        local accepted=setFont(nextSize)
+        if accepted==false then break end
+        measured=measure()
+        if not F.IsNumber(measured) then return end
+        if measured<=available then return end
+    end
+    local ends=prefixBytes(value)
+    local low,high=0,#ends
+    while low<high do
+        local middle=math.ceil((low+high)/2)
+        nativeSetText(control,value:sub(1,ends[middle]).."…")
+        measured=measure()
+        if not F.IsNumber(measured) then nativeSetText(control,value);return end
+        if measured<=available then low=middle else high=middle-1 end
+    end
+    nativeSetText(control,value:sub(1,ends[low] or 0).."…")
+    control.codexClipped=true
+end
+
+function F.SingleLineText(region)
+    F.Safe(region.SetMaxLines,region,1)
+    F.Safe(region.SetWordWrap,region,false)
+    return region
+end
+
+function F.CreateTextButton(parent)
+    local control=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
+    local nativeSetText=control.SetText
+    function control:SetText(value)
+        if not F.IsText(value) then return nativeSetText(self,value) end
+        value=value:gsub("[\r\n]+"," ")
+        local width=F.Safe(self.GetWidth,self)
+        if self.codexLabel==value and self.codexLabelWidth==width then return end
+        self.codexLabel,self.codexLabelWidth=value,width
+        fitLabel(self,nativeSetText,value)
+    end
+    if type(control.HookScript)=="function" then
+        control:HookScript("OnSizeChanged",function(self)
+            if self.codexLabel then self:SetText(self.codexLabel) end
+        end)
+        control:HookScript("OnEnter",function(self)
+            if not self.codexClipped or not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(self.codexLabel,1,1,1,1,true)
+            GameTooltip:Show()
+            self.codexLabelTooltip=true
+        end)
+        control:HookScript("OnLeave",function(self)
+            if self.codexLabelTooltip and GameTooltip then
+                self.codexLabelTooltip=nil
+                if not GameTooltip.IsOwned or GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+            end
+        end)
+    end
+    return control
+end
+
 function F.AddScrollCue(scroll, above)
     local cue=scroll:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
     if above then cue:SetPoint("BOTTOMRIGHT",scroll,"TOPRIGHT",0,1)
@@ -20,7 +113,7 @@ function F.AddScrollCue(scroll, above)
     update(scroll)
 end
 function F.Dropdown(parent,initial,x,y,width,provider,onChange)
-    local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(initial.."  v"); b.value=initial
+    local b=F.CreateTextButton(parent); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(initial.."  v"); b.value=initial
     b.SetChoice=function(self,v) self.value=v; self:SetText(v.."  v") end
     b:SetScript("OnClick",function(self)
         if self.popup and self.popup:IsShown() then self.popup:Hide(); return end
@@ -32,7 +125,24 @@ function F.Dropdown(parent,initial,x,y,width,provider,onChange)
             p.cue=p:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
             p.cue:SetPoint("BOTTOM",0,7)
             p.rows={}; p.offset=0; p:EnableMouseWheel(true); tinsert(UISpecialFrames,"ForeverBestiaryDropdown"..serial)
+            p:SetScript("OnHide",function(self)
+                if F.activeDropdown==self then F.activeDropdown=nil end
+            end)
+            if type(parent.HookScript)=="function" then
+                parent:HookScript("OnHide", function()
+                    if p:IsShown() then p:Hide() end
+                end)
+            end
             p:SetScript("OnUpdate",function(self)
+                local owner=self.owner
+                -- The popup is parented to UIParent so it can float over the book.
+                -- It must not outlive the book if WoW or the layout manager hides it.
+                if not owner or not F.Safe(owner.IsVisible or owner.IsShown,owner)
+                   or not F.Safe(parent.IsVisible or parent.IsShown,parent) then
+                    self:Hide()
+                    if F.activeDropdown==self then F.activeDropdown=nil end
+                    return
+                end
                 if type(MouseIsOver)=="function" and (F.Safe(IsMouseButtonDown,"LeftButton") or F.Safe(IsMouseButtonDown,"RightButton")) and not F.Safe(MouseIsOver,self) and not F.Safe(MouseIsOver,self.owner) then self:Hide() end
             end)
             p:SetScript("OnMouseWheel",function(_,delta) p.offset=math.max(0,math.min(math.max(0,#p.options-10),p.offset-delta)); p:Draw() end)
@@ -43,7 +153,7 @@ function F.Dropdown(parent,initial,x,y,width,provider,onChange)
                 end
                 for i=1,10 do
                     local row=self.rows[i]
-                    if not row then row=CreateFrame("Button",nil,p,"UIPanelButtonTemplate"); row:SetSize(width+12,24); row:SetPoint("TOPLEFT",4,-4-(i-1)*26); self.rows[i]=row end
+                    if not row then row=F.CreateTextButton(p); row:SetSize(width+12,24); row:SetPoint("TOPLEFT",4,-4-(i-1)*26); self.rows[i]=row end
                     local option=self.options[self.offset+i]; row:SetShown(option~=nil)
                     if option then
                         row.option=option

@@ -1,3 +1,134 @@
+# 1.0.0
+
+- Start on Today's Page, record discoveries in the Bestiary and Atlas, and write Campfire Tales from your adventures.
+- Choose from four journal themes. Long labels fit their controls; hover to read the full text.
+- Take an in-game screenshot or export a card-only PNG offline. The preview appears when you paste the card data; no social account is needed.
+- Assisted auction selling remains experimental; live posting has not been verified.
+
+# 1.0.0-rc.2
+
+- Separate the in-game screenshot from the optional card-only PNG export.
+- Pasting complete card data builds a preview automatically. Posting to X is not required.
+
+# 1.0.0-rc.1
+
+- Feature freeze. This candidate matches 0.3.44 gameplay and UI behavior.
+- Verify first launch, core chapter entry points, save preservation, and actual short and long PNG downloads from the packaged addon.
+- Live WoW release checks remain; this is not stable 1.0.
+
+# 0.3.44 beta
+
+- Fit long labels into Codex buttons and dropdowns; hover to see full wording.
+- Keep cramped Bestiary and seller rows from spilling into neighboring fields.
+- Unify chapter labels and clarify how to copy card data for PNG export.
+
+# 0.3.43 beta
+
+- Move the Expand button beside the other model controls so it no longer covers the theme seal.
+
+# 0.3.42 beta
+
+- Atlas Field Spots shows your recorded positions for first discoveries and confirmed quest turn-ins from the last 24 hours.
+- Opening a Field Spot map does not change your waypoint.
+- Shorten the Companions button label so it fits.
+
+# 0.3.41 beta
+
+- Hide WoW Forever's actual InsetBg marble texture on custom-skinned Codex windows.
+
+# 0.3.40 beta
+
+- Draw opaque themed parchment directly beneath the dark text on Today's Page and in the illustrated preview.
+
+# 0.3.39 beta
+
+- Close floating menus with their Codex window, including when the map hides it.
+
+# 0.3.38 beta
+
+- Give each theme its own seal on Today's Page, the Bestiary, Campfire Tales and illustrated cards.
+- Show the active theme on the picker and refresh shared panels as soon as a theme changes.
+- Restore the client's native heading font if a theme font is missing or rejected.
+
+# 0.3.37 beta
+
+- Avoid building unused search indexes while browsing large bestiaries.
+- Show new players how to earn their first Bestiary entry from Today's Page.
+- Reject malformed or newer journal backups without replacing the active collection.
+- Keep the original migration backup after a successful restore.
+- Keep oversized Campfire cards editable instead of offering an unreliable PNG. Long ordinary tales still use one card.
+- Remove unfinished Judgement Engine and Quest Moods entries from the Codex companion list.
+
+# 0.3.36 beta
+
+- Put Bestiary, Campfire Tales, and writing or continuing a tale at the top of Today's Page.
+- Clearly label companion addons as optional and keep the built-in tools a click away.
+- Includes the 0.3.31 through 0.3.35 story polish, theme fixes, and editable single-card PNG export.
+
+# 0.3.35 beta
+
+- Edit the card title, byline, and story before downloading the image.
+
+# 0.3.34 beta
+
+- Prepare X post text and a card-only PNG together in the offline Campfire Card Exporter.
+
+# 0.3.33 beta
+
+- Keep the whole tale on one Share to X card. Long PNG exports grow taller to fit the text.
+
+# 0.3.32 beta
+
+- Add an optional offline exporter for a card-only PNG.
+- Use the native player portrait in the share preview and apply theme colors to borders and ornaments.
+
+# 0.3.31 beta
+
+- Vary travel transitions and trim repetitive encounter and loot phrasing in new Campfire Tales.
+
+# 0.3.30 beta
+
+- Add illuminated Campfire Tales ornament textures and a paginated illustration preview with character vignette.
+- Add Share to X caption preparation and native screenshot capture with the sharing controls hidden.
+- Describe recorded quest turn-ins and confirmed skinning loot distinctly in new tales.
+
+# 0.3.29 beta
+
+- Put Player Voices directly on Today's Page beside Theme.
+
+# 0.3.28 beta
+
+- Identify the active player narrator and link to Spoken Players voicepack setup.
+
+# 0.3.27 beta
+
+- Add optional Spoken Players delivery presets, a preview, and a toggle for reading your own lines.
+
+# 0.3.26 beta
+
+- Add a Companions page and direct links from My Professions to fishing and from Class Chapter to combat trials.
+
+# 0.3.25 beta
+
+- Add a themed chapter for each class and a per-character journal of observed spell casts.
+
+# 0.3.24 beta
+
+- Remove Field Album and Codex screenshot capture.
+
+# 0.3.23 beta
+
+- Add a Field Album and screenshot capture, with editable captions, links to creatures and saved tales, and text to copy for X.
+
+# 0.3.22 beta
+
+- Add a Sales Ledger for loaded auction mail, with payments awaiting collection, pending invoices, and recognized item returns.
+
+# 0.3.21 beta
+
+- Add a Pinned recipes view to Gold Planner with bag counts, batch requirements, and missing quantities.
+- Open pinned progress from Today's Page and jump from a recorded local material source to its Bestiary Loot tab.
+
 # 0.3.20 beta
 
 - Open Today's Page from /fbc or the minimap: review a priced crafting opportunity, observed creature drops for missing pinned-recipe materials in your zone, and your current session's journey.

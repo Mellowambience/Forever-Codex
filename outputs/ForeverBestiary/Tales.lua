@@ -47,6 +47,7 @@ local function normalizeEvent(entry)
     elseif not name then return end
     return {
         kind = entry.kind,
+        profession = entry.kind=="loot" and clean(entry.profession,56) or nil,
         name = name,
         zone = clean(entry.zone, 160),
         text = note,
@@ -55,6 +56,8 @@ local function normalizeEvent(entry)
         quantity = F.IsNumber(entry.quantity) and math.max(1, math.min(1000000, math.floor(entry.quantity))) or nil,
         id = id,
         recovered = entry.recovered == true or nil,
+        point = not entry.recovered and (entry.kind=="discover" or entry.kind=="quest")
+            and F.NormalizeAtlasPoint(entry.point) or nil,
     }
 end
 
@@ -202,7 +205,7 @@ local function addEvent(entry)
     local last = events[#events]
     if (entry.kind == "loot" or entry.kind == "encounter") and last and not last.recovered
         and last.kind == entry.kind and last.name == entry.name and last.zone == entry.zone
-        and last.credit == entry.credit and last.id == entry.id
+        and last.profession == entry.profession and last.credit == entry.credit and last.id == entry.id
         and entry.time >= last.time and entry.time - last.time <= 120 then
         last.quantity = math.min(1000000, (last.quantity or 1) + (entry.quantity or 1))
         last.time = entry.time
@@ -245,7 +248,8 @@ function F.RecordTaleEncounter(record, attacker, firstDiscovery)
         end
     end
     addEvent({kind=firstDiscovery and "discover" or "encounter", id=record.id,
-        name=record.name, zone=currentZone(), credit=credit, time=record.last})
+        name=record.name, zone=currentZone(), credit=credit, time=record.last,
+        point=firstDiscovery and F.ReadAtlasPoint() or nil})
 end
 
 function F.RecordTaleQuestTurnIn(questID)
@@ -258,14 +262,15 @@ function F.RecordTaleQuestTurnIn(questID)
         if entry.kind == "quest" and entry.id == id and entry.time == now then return end
     end
     local title = clean(F.Safe(C_QuestLog and C_QuestLog.GetTitleForQuestID, id), 160)
-    return addEvent({kind="quest", id=id, name=title or ("Quest " .. id), zone=currentZone(), time=now})
+    return addEvent({kind="quest", id=id, name=title or ("Quest " .. id), zone=currentZone(), time=now,
+        point=F.ReadAtlasPoint()})
 end
 
-function F.RecordTaleLoot(itemID, link, quantity)
+function F.RecordTaleLoot(itemID, link, quantity, profession)
     if not state then return end
     local name = F.IsText(link) and link:match("|h%[([^%]]+)%]|h") or nil
     if not name then name = "Item " .. itemID end
-    addEvent({kind="loot", name=name, quantity=quantity, zone=currentZone(), time=time()})
+    addEvent({kind="loot", name=name, quantity=quantity, profession=profession, zone=currentZone(), time=time()})
 end
 
 function F.AddTaleNote(note)
@@ -286,6 +291,7 @@ local function recordLine(entry)
             .. (entry.recovered and " (recovered from Bestiary)" or (" (" .. credit .. ")"))
     elseif entry.kind == "loot" then
         detail = "Received " .. entry.name .. " x" .. (entry.quantity or 1) .. zone
+            .. (entry.profession and (" (" .. entry.profession .. ")") or "")
     elseif entry.kind == "quest" then
         detail = "Turned in " .. entry.name .. zone
     else
@@ -314,17 +320,31 @@ end
 local noRecent = "No recent events yet. Travel, find loot, turn in a quest, or add a field note."
 
 function F.GetAtlasActivity()
-    if not state then return {} end
+    if not state then return {},{} end
     local events = recentRecord(time())
-    local activity = {}
-    for _, event in ipairs(events) do
+    local activity,landmarks = {},{}
+    local seen={}
+    -- Match the existing recent timeline, newest first. Leave old events without a point.
+    for i=#events,1,-1 do
+        local event=events[i]
         local zone = event.kind == "zone" and event.name or event.zone
         if zone then
             activity[zone] = activity[zone] or {}
-            table.insert(activity[zone], 1, recordLine(event))
+            activity[zone][#activity[zone]+1]=recordLine(event)
+            if event.point then
+                landmarks[zone]=landmarks[zone] or {}
+                local token=zone..":"..event.kind..":"..tostring(event.id)..":"..event.point.mapID
+                    ..":"..math.floor(event.point.x*1000)..":"..math.floor(event.point.y*1000)
+                if not seen[token] then
+                    seen[token]=true
+                    landmarks[zone][#landmarks[zone]+1]={
+                        name=event.name, kind=event.kind, point=F.NormalizeAtlasPoint(event.point), time=event.time,
+                    }
+                end
+            end
         end
     end
-    return activity
+    return activity,landmarks
 end
 
 function F.GetRecentTaleRecord()

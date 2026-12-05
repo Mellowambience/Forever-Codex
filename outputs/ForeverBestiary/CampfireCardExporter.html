@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forever Codex Card Exporter</title>
+<style>
+body{max-width:860px;margin:36px auto;padding:0 18px;background:#18121f;color:#f2e5cc;font:16px system-ui}
+textarea{box-sizing:border-box;width:100%;min-height:110px;padding:10px}
+button,input{margin:10px 8px 12px 0}input{max-width:100%;box-sizing:border-box}canvas{display:block;width:100%;height:auto}canvas[hidden]{display:none}
+</style>
+<h1>Campfire Tales Card Exporter</h1>
+<p>Choose Prepare PNG export in WoW, press Ctrl+C, then paste here to preview the card. Download the PNG when it looks right. No account or posting required.</p>
+<label for="data">Copied card data</label>
+<textarea id="data"></textarea>
+<label for="portrait">Add your own portrait (optional)</label>
+<input id="portrait" type="file" accept="image/*">
+<button id="preview">Preview</button><button id="save" disabled>Download PNG</button>
+<section id="cardEditor" hidden>
+<h2>Edit card text</h2>
+<p>Edits here apply to the exported image.</p>
+<label for="cardTitle">Title</label>
+<input id="cardTitle" size="45" maxlength="300">
+<br><label for="cardIdentity">Byline</label>
+<input id="cardIdentity" size="45" maxlength="300">
+<br><label for="cardStory">Story</label>
+<textarea id="cardStory" maxlength="8192"></textarea>
+</section>
+<section id="post" hidden>
+<label for="postText">Optional X caption</label>
+<textarea id="postText"></textarea>
+<button id="copy" type="button">Copy post text</button>
+<a href="https://x.com/compose/post" target="_blank" rel="noopener noreferrer" style="color:#e9c7ff">Open X composer</a>
+<p>Paste your text into X and attach the downloaded PNG.</p>
+</section>
+<p id="status" role="status"></p>
+<canvas id="card" width="1200" height="680" aria-label="Illustrated story card preview"></canvas>
+<script>
+const data = document.querySelector('#data'), canvas = document.querySelector('#card');
+const status = document.querySelector('#status'), portrait = document.querySelector('#portrait');
+const post = document.querySelector('#post'), postText = document.querySelector('#postText');
+const save = document.querySelector('#save'), ctx = canvas.getContext('2d');
+const MAX_CARD_HEIGHT=8192;
+const palettes = {
+  'Gothic Aether':['#201529','#e9d0ac','#392747','#a37eb6'],
+  'Aged Parchment':['#302219','#f3dfae','#3d2916','#946a32'],
+  'Moonlit Silver':['#172638','#dce7ec','#20384b','#6c92af'],
+  'Ember and Brass':['#311b19','#f4c79c','#48241e','#ac653d']
+};
+function lines(value,width) {
+  return value.split('\n').flatMap(paragraph => {
+    const out=[]; let line='';
+    for (const word of paragraph.split(/\s+/)) {
+      const next=line ? line+' '+word : word;
+      if (line && ctx.measureText(next).width>width) { out.push(line); line=word; }
+      else line=next;
+      while (ctx.measureText(line).width>width) {
+        const chars=Array.from(line); let lo=1, hi=chars.length;
+        while (lo<hi) {
+          const mid=Math.ceil((lo+hi)/2);
+          if (ctx.measureText(chars.slice(0,mid).join('')).width<=width) lo=mid;
+          else hi=mid-1;
+        }
+        out.push(chars.slice(0,lo).join('')); line=chars.slice(lo).join('');
+      }
+    }
+    out.push(line);
+    return out;
+  });
+}
+function flourish(x,y,mirror,color,style) {
+  ctx.save(); ctx.translate(x,y); ctx.scale(mirror ? -1 : 1,1);
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=3;
+  function path(points,close) {
+    ctx.beginPath(); ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    if(close) ctx.closePath();
+    ctx.stroke();
+  }
+  function circle(x,y,r) { ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); }
+  function diamond(x,y,r) {
+    path([[x,y-r],[x+r*.7,y],[x,y+r],[x-r*.7,y]],true);
+  }
+  if (style==='Gothic Aether') {
+    circle(48,48,31); diamond(48,48,39); diamond(48,48,11); diamond(100,20,9);
+  } else if (style==='Moonlit Silver') {
+    ctx.beginPath();
+    ctx.arc(46,49,30,.8,5.45);
+    ctx.quadraticCurveTo(28,50,67,71); ctx.stroke();
+    diamond(74,29,10); diamond(96,17,6);
+  } else if (style==='Ember and Brass') {
+    path([[22,30],[42,13],[68,13],[87,30],[87,60],[68,77],[42,77],[22,60]],true);
+    path([[56,22],[67,40],[72,53],[56,65],[43,55],[45,45]],true);
+  } else {
+    circle(48,45,32); circle(48,45,26); diamond(48,45,18);
+    for (let i=0;i<8;i++) {
+      const a=Math.PI*i/4;
+      diamond(48+39*Math.cos(a),45+39*Math.sin(a),3);
+    }
+  }
+  ctx.beginPath(); ctx.moveTo(0,100); ctx.bezierCurveTo(4,30,55,9,130,0); ctx.stroke();
+  for(let i=1;i<6;i++) {
+    ctx.fillStyle=color; ctx.beginPath();
+    ctx.ellipse(i*16,36-i*5,10,4,-.5,0,Math.PI*2); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(39,65,15,.6,5.25); ctx.quadraticCurveTo(31,65,51,73); ctx.fill();
+  ctx.restore();
+}
+function draw(value,img) {
+  if (!value || !['title','identity','story','theme'].every(key => typeof value[key]==='string')
+      || value.story.length>8192 || value.title.length>300 || value.identity.length>300) throw Error('Paste valid card text from Forever Codex.');
+  const style=Object.hasOwn(palettes,value.theme) ? value.theme : 'Gothic Aether';
+  const [cover,paper,ink,trim] = palettes[style];
+  const left=img ? 220 : 95, width=1105-left;
+  ctx.font='bold 46px Georgia'; const title=lines(value.title,width);
+  ctx.font='24px Georgia'; const byline=lines(value.identity,width);
+  ctx.font='30px Georgia'; const story=lines(value.story,width);
+  const height=Math.max(620,200+title.length*54+byline.length*32+story.length*41);
+  if (height>MAX_CARD_HEIGHT) return false;
+  canvas.height=height;
+  ctx.fillStyle=cover;ctx.fillRect(0,0,1200,canvas.height);
+  ctx.fillStyle=paper;ctx.fillRect(26,26,1148,canvas.height-52);
+  ctx.strokeStyle=trim;ctx.lineWidth=3;ctx.strokeRect(39,39,1122,canvas.height-78);
+  flourish(47,47,false,trim,style); flourish(1153,47,true,trim,style);
+  if(img) {
+    const side=Math.min(img.width,img.height);
+    ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,66,153,126,126);
+    ctx.strokeRect(65,152,128,128);
+  }
+  let y=127;
+  ctx.fillStyle=ink;
+  for(const [texts,font,step,gap] of [[title,'bold 46px Georgia',54,12],[byline,'24px Georgia',32,28],[story,'30px Georgia',41,0]]) {
+    ctx.font=font;
+    for(const line of texts){ctx.fillText(line,left,y);y+=step}
+    y+=gap;
+  }
+  ctx.font='22px Georgia';ctx.fillText('Forever Codex  •  Campfire Tales',95,canvas.height-62);
+  return true;
+}
+const editor = document.querySelector('#cardEditor');
+const titleField = document.querySelector('#cardTitle');
+const bylineField = document.querySelector('#cardIdentity');
+const storyField = document.querySelector('#cardStory');
+let currentCard;
+let generation=0;
+function invalidate() { generation++; save.disabled=true; post.hidden=true; canvas.hidden=true; }
+data.addEventListener('input',() => {
+  invalidate();
+  currentCard=undefined;
+  editor.hidden=true;
+  const input=data.value.trim(), current=generation;
+  if (input.startsWith('{') && input.endsWith('}')) {
+    queueMicrotask(() => {
+      if (current===generation) document.querySelector('#preview').click();
+    });
+  } else {
+    status.textContent=input ? 'Paste the complete card data from WoW.' : '';
+  }
+});
+for(const field of [titleField,bylineField,storyField]) {
+  field.addEventListener('input',() => {
+    generation++;
+    save.disabled=true;
+    status.textContent='Card text changed. Click Preview to update the image.';
+  });
+}
+portrait.addEventListener('change',invalidate);
+document.querySelector('#preview').addEventListener('click',async () => {
+  invalidate();
+  const current=generation;
+  let img;
+  try {
+    const value=currentCard
+      ? {...currentCard,title:titleField.value,identity:bylineField.value,story:storyField.value}
+      : JSON.parse(data.value);
+    const file=portrait.files[0];
+    if(file) img=await createImageBitmap(file);
+    if(current!==generation) return;
+    const rendered=draw(value,img);
+    if(!currentCard) {
+      titleField.value=value.title;
+      bylineField.value=value.identity;
+      storyField.value=value.story;
+      postText.value=typeof value.caption==='string' ? value.caption
+        : 'From my Campfire Tales: '+Array.from(value.title).slice(0,140).join('')+' https://www.curseforge.com/wow/addons/forever-codex';
+    }
+    currentCard=value;
+    editor.hidden=false;
+    post.hidden=false;
+    save.disabled=!rendered;
+    canvas.hidden=!rendered;
+    status.textContent=rendered ? 'Your card and post text are ready.'
+      : 'This card is too tall to download reliably. Trim the story or blank lines, then preview again. Your full in-game tale is unchanged.';
+  } catch (error) { if(current===generation) status.textContent='Could not render the card. Prepare the PNG export in WoW again or try a different portrait.'; }
+  finally { if(img) img.close(); }
+});
+document.querySelector('#copy').addEventListener('click',async () => {
+  postText.focus(); postText.select();
+  try {
+    await navigator.clipboard.writeText(postText.value);
+    status.textContent='Post text copied.';
+  } catch {
+    status.textContent='Post text selected. Press Ctrl+C or Cmd+C to copy.';
+  }
+});
+save.addEventListener('click',() => {
+ const current=generation;
+ canvas.toBlob(blob => {
+  if(current!==generation) return;
+  if(!blob) { status.textContent='This browser could not create the PNG. Try a shorter card or a desktop browser.'; return; }
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url; link.download='forever-codex-tale.png'; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+ },'image/png');
+});
+</script>
+</html>

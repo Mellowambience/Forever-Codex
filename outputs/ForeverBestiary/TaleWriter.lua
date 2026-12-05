@@ -52,7 +52,7 @@ local function collectScenes(events)
                 seed = (seed + stamp) % 65521
                 zone = arrival or zone
                 if not scene or scene.zone ~= zone then
-                    scene = {zone=zone, fights={}, byCreature={}, loot={}, lootSeen={}, quests={}, notes={}}
+                    scene = {zone=zone, fights={}, byCreature={}, loot={}, lootSeen={}, gathered={}, gatheredSeen={}, quests={}, notes={}}
                     scenes[#scenes + 1] = scene
                 end
                 if arrival then
@@ -62,7 +62,12 @@ local function collectScenes(events)
                 elseif kind == "quest" then
                     scene.quests[#scene.quests + 1] = name
                 elseif kind == "loot" then
-                    if not scene.lootSeen[name] then
+                    if F.IsText(event.profession) and event.profession=="Skinning" then
+                        if not scene.gatheredSeen[name] then
+                            scene.gathered[#scene.gathered+1] = name
+                            scene.gatheredSeen[name] = true
+                        end
+                    elseif not scene.lootSeen[name] then
                         scene.loot[#scene.loot + 1] = name
                         scene.lootSeen[name] = true
                     end
@@ -119,7 +124,7 @@ local function fightProse(scene, focus)
             lines[1] = "I added " .. focus.name .. " to my Codex for the first time."
         end
         if focus.count > 1 then
-            lines[2] = "That name would turn up again before I turned the page."
+            lines[2] = "It was a name I would write down more than once."
         end
     elseif focus.credit == "personal" or focus.credit == "group" then
         local actor = focus.credit == "personal" and "I" or "my group"
@@ -132,9 +137,6 @@ local function fightProse(scene, focus)
         lines[1] = "my Codex has " .. (#others == 1 and "an entry" or "entries") .. " for " .. namesInProse(others) .. "."
         others = {}
     end
-    if #others > 0 and (not focus.discovery or focus.count == 1) then
-        lines[#lines + 1] = "I could tell you a bit about " .. namesInProse(others) .. ", too."
-    end
     return table.concat(lines, " ")
 end
 
@@ -142,7 +144,7 @@ local function sceneWeight(scene)
     local score = #scene.notes > 0 and 5 or 0
     if scene.focus then score = score + (scene.focus.discovery and 4 or 2) end
     if #scene.quests > 0 then score = score + 4 end
-    if #scene.loot > 0 then score = score + 1 end
+    if #scene.loot > 0 or #scene.gathered > 0 then score = score + 1 end
     return score
 end
 
@@ -194,11 +196,12 @@ local function travelProse(scenes)
     return "I set out from " .. first .. " and passed through " .. namesInProse(stops) .. " before " .. ending .. last .. "."
 end
 
-local function sceneProse(scene, index)
+local function sceneProse(scene, index, previous)
     local opening = ""
     if scene.zone then
         if index == 1 then opening = "In " .. scene.zone .. ", "
-        elseif index == 2 and scene.arrival then opening = "I made my way to " .. scene.zone .. ", where "
+        elseif previous and previous.zone == scene.zone then opening = "Still in " .. scene.zone .. ", "
+        elseif scene.arrival then opening = "I made my way to " .. scene.zone .. ", where "
         else opening = "Later, in " .. scene.zone .. ", " end
     elseif index > 1 then
         opening = "Later on, "
@@ -209,15 +212,20 @@ local function sceneProse(scene, index)
     if #scene.loot > 0 then
         local loot = {}
         for i = 1, math.min(#scene.loot, 2) do loot[i] = scene.loot[i] end
-        local connective = scene.focus and "I also picked up " or "I picked up "
-        lines[#lines + 1] = connective .. namesInProse(loot) .. "."
+        if #loot == 1 then
+            lines[#lines + 1] = loot[1] .. " found a place in my pack."
+        else
+            lines[#lines + 1] = loot[1] .. " and " .. loot[2] .. " found their way into my pack."
+        end
+    end
+    if #scene.gathered > 0 then
+        lines[#lines + 1] = "From skinning, I gathered " .. namesInProse(scene.gathered) .. "."
     end
     if scene.quipAfterLoot then lines[#lines + 1] = scene.quip end
     if #scene.quests > 0 then
         local title = scene.quests[#scene.quests]
-        local task = title:match("^Quest %d+$") and "a job" or ('"' .. title .. '"')
-        local connective = #lines > 0 and "I also saw " or "I saw "
-        lines[#lines + 1] = connective .. task .. " through to the end."
+        local task = title:match("^Quest %d+$") and "a quest" or ('"' .. title .. '"')
+        lines[#lines + 1] = "I turned in " .. task .. (#lines > 0 and " as well." or ".")
     end
     if #scene.notes > 0 then
         local note = scene.notes[#scene.notes]
@@ -263,7 +271,7 @@ function F.WriteTale(events, class, race)
     local paragraphs = {}
     local opening
     for i, scene in ipairs(selected) do
-        local text = sceneProse(scene, i)
+        local text = sceneProse(scene, i, selected[i - 1])
         if sceneWeight(scene) == 0 then
             if #paragraphs == 0 then
                 opening = opening and (opening .. " " .. text) or text

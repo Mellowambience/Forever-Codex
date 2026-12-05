@@ -51,14 +51,16 @@ loot("You receive loot: " .. link .. "x2.", 2)
 loot("You receive loot: " .. link .. "x2.", 2)
 loot("You receive loot: " .. link .. ".", 3)
 SlashCmdList.FOREVERBESTIARY("TaLe NoTe We Followed The River.")
-assert(#ForeverCodexTales.events == 6, "Duplicate, unsupported, or missing events")
+assert(#ForeverCodexTales.events == 7, "Duplicate, unsupported, or missing events")
 
 local draft = assert(F.GenerateTale())
 assert(draft.text:find("I made my way to Westfall, where my group brought down Riverpaw Scout", 1, true))
-assert(draft.text:find("That name would turn up again", 1, true))
+assert(draft.text:find("It was a name I would write down more than once", 1, true))
 assert(draft.text:find("We Followed The River.", 1, true))
 assert(not draft.text:find("x3", 1, true) and not draft.text:find("November 11", 1, true))
-assert(draft.record:find("Received Light Leather x3", 1, true))
+assert(draft.record:find("Received Light Leather x2 in Westfall (Skinning)", 1, true))
+assert(draft.record:find("Received Light Leather x1 in Westfall", 1, true))
+assert(draft.text:find("From skinning, I gathered Light Leather.", 1, true))
 assert(draft.record:find("group credit", 1, true))
 assert(count(draft.record, "Entered Westfall") == 1)
 assert(count(draft.record, "Discovered Riverpaw Scout") == 1)
@@ -197,7 +199,7 @@ recovered[32] = {kind="note", text="I took the long way home.", zone="Westfall"}
 local story = F.WriteTale(recovered)
 assert(count(story, "Riverpaw Scout") == 1 and story:find("30 times in all", 1, true))
 assert(story:find("I took the long way home.", 1, true) and not story:find("brought down", 1, true))
-assert(story:find("I also picked up Light Leather.", 1, true))
+assert(story:find("Light Leather found a place in my pack.", 1, true))
 
 local warlockVoice = F.TaleVoice("WARLOCK", "Scourge")
 local function jokeCount(text)
@@ -238,6 +240,66 @@ assert(personalDraft.text:find(warlockVoice.openings[1], 1, true) == 1
 C_QuestLog = {GetTitleForQuestID=function() return "The Road to Redridge" end}
 fire("QUEST_TURNED_IN", 234, 200, 300)
 assert(F.GetRecentTaleRecord():find("Turned in The Road to Redridge in Westfall", 1, true))
-assert(F.GenerateTale().text:find('"The Road to Redridge" through to the end', 1, true))
+assert(F.GenerateTale().text:find('turned in "The Road to Redridge"', 1, true))
 ''')
 print('PASS: Campfire Tales event routing, quest turn-ins, character voices, bounded quips, history recovery, live record, frozen drafts, archive, UTF-8 retelling, future schema and combat dismissal')
+
+lua.execute("""
+ForeverCodexTales=nil
+F.LoadTales()
+assert(F.SetTaleDraft({title="Road to Westfall",text="I made my way to Westfall.",record="",zones={"Westfall"}}))
+local tale=assert(F.GetTaleDraft())
+F.OpenIllustratedTale(tale)
+local w=ForeverCodexIllustratedTale
+assert(F.activeWindow=="illustratedTale" and w.storyText==tale.text)
+assert(w.caption:GetText():find("https://www.curseforge.com/wow/addons/forever-codex",1,true))
+assert(w.caption:GetText():find("#ForeverCodex",1,true))
+assert(F.GetTaleDraft().text==tale.text)
+local timers={}
+C_Timer={After=function(_,fn) timers[#timers+1]=fn end}
+local captures=0
+Screenshot=function() captures=captures+1 end
+for _,control in ipairs(w.controls.children) do
+    if control:GetText()=="Take WoW screenshot" then control.scripts.OnClick() end
+end
+assert(not w.controls:IsShown())
+timers[1]()
+assert(captures==1)
+timers[2]()
+assert(w.controls:IsShown())
+""")
+print("PASS: illustrated story preview, caption, unchanged draft and screenshot control restore")
+
+import json
+payload = lua.execute("""
+local w=ForeverCodexIllustratedTale
+for _,control in ipairs(w.controls.children) do
+    if control:GetText()=="Prepare PNG export" then control.scripts.OnClick() end
+end
+return w.caption:GetText()
+""")
+card = json.loads(payload)
+assert card["title"] == "Road to Westfall"
+assert card["story"] == "I made my way to Westfall."
+assert card["theme"]
+assert "https://www.curseforge.com/wow/addons/forever-codex" in card["caption"]
+lua.execute("""
+local w=ForeverCodexIllustratedTale
+F.SetCodexTheme("Moonlit Silver")
+assert(w.paper and F.GetCodexTheme().name=="Moonlit Silver")
+""")
+print("PASS: card export payload and theme refresh")
+
+long_story = "I followed the river. " * 250
+lua.globals().long_story = long_story
+payload = lua.execute("""
+F.OpenIllustratedTale({title="Long tale", text=long_story})
+local w=ForeverCodexIllustratedTale
+assert(w.story:GetText()==long_story)
+for _,control in ipairs(w.controls.children) do
+    if control:GetText()=="Prepare PNG export" then control.scripts.OnClick() end
+end
+return w.caption:GetText()
+""")
+assert json.loads(payload)["story"] == long_story
+print("PASS: long tale exports as one complete card")

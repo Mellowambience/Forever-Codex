@@ -28,9 +28,16 @@ function F.BuildToday()
         elseif count > owned then missing[id] = count - owned end
     end
     page.needsMaterials = next(missing) ~= nil
+    page.leads = F.ObservedMaterialSources(missing, page.zone)
+    return page
+end
+
+function F.ObservedMaterialSources(missing, zone)
+    local leads = {}
+    if not next(missing) or not F.IsText(zone) then return leads end
     for _, id in ipairs(F.Keys(F.db.creatures)) do
         local creature = F.db.creatures[id]
-        if creature.zones[page.zone] then
+        if creature.zones[zone] then
             local seen, items = {}, {}
             for _, loot in pairs(creature.loot) do
                 if missing[loot.itemID] and not seen[loot.itemID] then
@@ -39,24 +46,26 @@ function F.BuildToday()
                 end
             end
             table.sort(items)
-            if #items > 0 then page.leads[#page.leads+1] = {creature=creature, items=items} end
+            if #items > 0 then leads[#leads+1] = {creature=creature, items=items} end
         end
     end
-    table.sort(page.leads, function(a,b)
+    table.sort(leads, function(a,b)
         if a.creature.name == b.creature.name then return a.creature.id < b.creature.id end
         return a.creature.name < b.creature.name
     end)
-    return page
+    return leads
 end
 
-function F.OpenBestiary(id)
+function F.OpenBestiary(id, tab)
     if F.Safe(InCombatLockdown) then return end
     F.CreateUI()
     if id and F.db.creatures[id] then
         F.selected = id
         if not F.readOnly then F.db.settings.selected = id end
     end
-    if F.ShowManaged("journal") then F.Render() end
+    if F.ShowManaged("journal") then
+        if tab then F.SelectBestiaryTab(tab) else F.Render() end
+    end
 end
 
 function F.TodayTale()
@@ -75,7 +84,7 @@ local function label(parent, font, width)
     return text
 end
 local function button(parent, title, width, action)
-    local b = CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
+    local b = F.CreateTextButton(parent)
     b:SetSize(width,25); b:SetText(title); b:SetScript("OnClick",action)
     return b
 end
@@ -85,11 +94,18 @@ function F.RefreshToday()
     if not w or not w:IsShown() or not F.db then return end
     local page, theme = F.BuildToday(), F.GetCodexTheme()
     w.page = page
-    w.cover:SetColorTexture(unpack(theme.cover))
-    w.paper:SetColorTexture(unpack(theme.paper))
-    w.binding:SetColorTexture(unpack(theme.trim))
+    w.cover:SetColorTexture(theme.cover[1],theme.cover[2],theme.cover[3],1)
+    w.paper:SetColorTexture(theme.paper[1],theme.paper[2],theme.paper[3],1)
+    w.contentPaper:SetColorTexture(theme.paper[1],theme.paper[2],theme.paper[3],1)
+    w.binding:SetColorTexture(theme.trim[1],theme.trim[2],theme.trim[3],1)
     F.StyleCodexHeading(w.heading,theme)
-    w.subtitle:SetText(page.zone .. "  |  A plan for the road ahead")
+    w.themeButton:SetChoice(theme.name)
+    F.ApplyThemeSeal(w.themeSeal,theme,theme.secondaryInk,.27)
+    if next(F.db.creatures)==nil then
+        w.subtitle:SetText("Defeat your first creature to begin filling your Bestiary.")
+    else
+        w.subtitle:SetText(page.zone .. "  |  A plan for the road ahead")
+    end
     F.Safe(w.subtitle.SetTextColor,w.subtitle,unpack(theme.muted))
     local best, check = page.best, page.check
     local coin
@@ -143,10 +159,11 @@ function F.RefreshToday()
         card.action:SetPoint("TOPLEFT",16,y)
         y = y - 45
     end
-    w.cards[1].action:SetText(page.known == 0 and "My professions" or "Review recipe")
-    w.cards[2].action:SetText(#page.leads > 0 and "View first creature" or "Gold planner")
+    w.cards[1].action:SetText(page.known == 0 and "My Professions" or "Review recipe")
+    w.cards[2].action:SetText(page.pinned and "Pinned recipes" or "Gold Planner")
+    w.writeTale:SetText(F.GetTaleDraft() and "Continue my tale" or "Write my tale")
     w.cards[3].action:SetText(F.GetTaleDraft() and "Continue my tale" or "Write my tale")
-    w.body:SetHeight(math.max(385,-y))
+    w.body:SetHeight(math.max(353,-y))
 end
 
 function F.OpenToday()
@@ -157,19 +174,33 @@ function F.OpenToday()
         w:SetSize(660,560); w.TitleText:SetText("Forever Codex")
         F.RegisterWindow("today",w,660,560)
         tinsert(UISpecialFrames,"ForeverCodexToday")
-        if w.Inset then F.Safe(w.Inset.Hide,w.Inset) end
+        F.HideNativeCodexInset(w)
         w.cover = w:CreateTexture(nil,"BACKGROUND")
         w.cover:SetPoint("TOPLEFT",6,-26); w.cover:SetPoint("BOTTOMRIGHT",-6,6)
-        w.heading = label(w,"GameFontNormalHuge",420); w.heading:SetPoint("TOPLEFT",24,-38); w.heading:SetText("Today's Page")
+        w.heading = label(w,"GameFontNormalHuge",300); w.heading:SetPoint("TOPLEFT",24,-38); w.heading:SetText("Today's Page")
         w.subtitle = label(w,"GameFontHighlightSmall",560); w.subtitle:SetPoint("TOPLEFT",24,-72)
-        F.CodexThemeButton(w,510,-40,125)
+        local voices = button(w,"Player Voices",135,function() F.OpenPlayerVoices() end)
+        voices:SetPoint("TOPLEFT",365,-40)
+        w.themeButton=F.CodexThemeButton(w,510,-40,125)
+        local bestiary = button(w,"Open Bestiary",170,function() F.OpenBestiary() end)
+        bestiary:SetPoint("TOPLEFT",24,-97)
+        local tale = button(w,"Campfire Tales",170,function() F.OpenTales() end)
+        tale:SetPoint("TOPLEFT",203,-97)
+        local write = button(w,"Write my tale",170,F.TodayTale)
+        write:SetPoint("TOPLEFT",382,-97)
+        w.writeTale = write
         w.paper = w:CreateTexture(nil,"BACKGROUND",nil,1)
-        w.paper:SetPoint("TOPLEFT",20,-101); w.paper:SetPoint("BOTTOMRIGHT",-20,53)
+        w.paper:SetPoint("TOPLEFT",20,-133); w.paper:SetPoint("BOTTOMRIGHT",-20,53)
         w.binding = w:CreateTexture(nil,"BACKGROUND",nil,2)
-        w.binding:SetPoint("TOPLEFT",20,-101); w.binding:SetSize(5,406)
+        w.binding:SetPoint("TOPLEFT",20,-133); w.binding:SetSize(5,374)
         w.scroll = CreateFrame("ScrollFrame",nil,w,"UIPanelScrollFrameTemplate")
-        w.scroll:SetPoint("TOPLEFT",27,-108); w.scroll:SetSize(584,385); F.AddScrollCue(w.scroll)
-        w.body = CreateFrame("Frame",nil,w.scroll); w.body:SetSize(570,385); w.scroll:SetScrollChild(w.body)
+        w.scroll:SetPoint("TOPLEFT",27,-140); w.scroll:SetSize(584,353); F.AddScrollCue(w.scroll)
+        w.body = CreateFrame("Frame",nil,w.scroll); w.body:SetSize(570,353); w.scroll:SetScrollChild(w.body)
+        -- Skin the scroll content itself. Native scroll/window art may cover
+        -- textures on the ancestor frame, but not the paper under these labels.
+        w.contentPaper=w.body:CreateTexture(nil,"BACKGROUND",nil,0)
+        w.contentPaper:SetAllPoints(w.body)
+        w.themeSeal=F.ThemeSeal(w.body,62,"TOPRIGHT",-12,-4,"BACKGROUND",1)
         w.cards = {}
         local actions = {
             function()
@@ -177,16 +208,16 @@ function F.OpenToday()
                 if p.known == 0 then F.OpenProfessions()
                 else F.OpenGoldPlanner(entry and entry.recipe.profession,entry and entry.id) end
             end,
-            function() local lead=w.page.leads[1]; if lead then F.OpenBestiary(lead.creature.id) else F.OpenGoldPlanner() end end,
+            function() F.OpenGoldPlanner(nil,nil,w.page.pinned) end,
             F.TodayTale,
         }
         for i=1,3 do
             w.cards[i] = {heading=label(w.body,"GameFontNormalLarge",545),text=label(w.body,"GameFontHighlight",545),action=button(w.body,"",170,actions[i])}
         end
-        local chapters={{"Bestiary",F.OpenBestiary},{"Professions",F.OpenProfessions},{"Gold planner",F.OpenGoldPlanner},{"Atlas",F.OpenAtlas},{"Refresh",F.RefreshToday}}
+        local chapters={{"Professions",F.OpenProfessions},{"Gold Planner",F.OpenGoldPlanner},{"Atlas",F.OpenAtlas},{"Class Chapter",F.OpenClassChapter},{"Companions",F.OpenCompanions}}
         for i, chapter in ipairs(chapters) do
             local action=chapter[2]
-            local b=button(w,chapter[1],117,function() action() end); b:SetPoint("TOPLEFT",22+(i-1)*123,-520)
+            local b=button(w,chapter[1],120,function() action() end); b:SetPoint("TOPLEFT",22+(i-1)*123,-520)
         end
         local grip=CreateFrame("Frame",nil,w)
         grip:SetPoint("TOPLEFT",8,-3); grip:SetPoint("TOPRIGHT",-30,-3); grip:SetHeight(24)

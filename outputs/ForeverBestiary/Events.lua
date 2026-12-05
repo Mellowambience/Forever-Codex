@@ -8,6 +8,7 @@ local coreEvents={
     "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_HEALTH",
     "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "PARTY_KILL",
     "LOOT_OPENED", "LOOT_READY", "LOOT_CLOSED", "CHAT_MSG_LOOT", "QUEST_TURNED_IN",
+    "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED",
     "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
 }
 local function register(event)
@@ -26,6 +27,7 @@ end
 events:RegisterEvent("ADDON_LOADED")
 local function handleEvent(event,...)
     if event=="ADDON_LOADED" then
+        if ...=="SpokenPlayers" and F.db then F.InstallPlayerVoiceProfiles() end
         if ...~="ForeverBestiary" then return end
         F.InitSupport()
         F.Init()
@@ -45,15 +47,18 @@ local function handleEvent(event,...)
         if F.priceSearch then F.FinishSaleSearch("Price lookup stopped: entered combat.") end
         F.CloseForCombat()
     elseif not F.db then return
+    elseif event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" or event=="MAIL_CLOSED" then
+        F.AuctionMailEvent(event)
     elseif auctionEvents[event] then
         if not F.safeMode then F.SellerEvent(event,...) end
     elseif event=="PLAYER_LOGIN" then
         F.Snapshot("target"); F.UpdateMinimap()
+        F.InstallPlayerVoiceProfiles()
         if not F.safeMode then F.SupportCall("Item tooltip startup", F.InstallPriceTooltips) end
     elseif event=="PLAYER_ENTERING_WORLD" then
         F.SupportCall("Tale history recovery",F.RecoverTaleEncounters)
         F.RecordTaleZone()
-    elseif event=="ZONE_CHANGED_NEW_AREA" then F.RecordTaleZone()
+    elseif event=="ZONE_CHANGED_NEW_AREA" then F.RecordTaleZone(); F.RefreshGoldMaterials()
     elseif observedEvents[event] then F.Snapshot(observedEvents[event])
     elseif event=="NAME_PLATE_UNIT_ADDED" then local unit=...; F.Snapshot(unit,.35)
     elseif event=="UNIT_HEALTH" then
@@ -68,6 +73,7 @@ local function handleEvent(event,...)
     elseif event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_LIST_UPDATE" then F.QueueRecipeScan()
     elseif event=="BAG_UPDATE_DELAYED" or event=="GET_ITEM_INFO_RECEIVED" then
         F.Refresh()
+        F.RefreshGoldMaterials()
         if not F.safeMode then F.SellerEvent(event,...) end
     elseif auctionPriceEvents[event] then
         if F.safeMode then return end
@@ -83,8 +89,12 @@ SLASH_FOREVERBESTIARY1="/fbc"; SLASH_FOREVERBESTIARY2="/bestiary"; SLASH_FOREVER
 local function commandHandler(command)
     local original=strtrim(command or "")
     command=string.lower(original)
+    if command=="voices" then F.OpenPlayerVoices(); return end
+    if command=="companions" then F.OpenCompanions(); return end
     if command=="today" then F.OpenToday(); return end
     if command=="bestiary" then F.OpenBestiary(); return end
+    if command=="class" or command=="spells" then F.OpenClassChapter(); return end
+    if command=="ledger" then F.OpenSalesLedger(); return end
     if command=="gold" then F.OpenGoldPlanner(); return end
     if command=="professions" then F.OpenProfessions(); return end
     if command=="feedback" then F.OpenFeedback(); return end
@@ -115,7 +125,7 @@ local function commandHandler(command)
     elseif command=="target" then
         if F.Safe(InCombatLockdown) then F.Message("Preview the creature after combat."); return end
         F.CreateUI(); F.ShowManaged("journal"); F.Render(); F.PreviewTarget()
-    elseif command=="help" then F.Message("/fbc opens the codex. Commands: today, bestiary, gold, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
+    elseif command=="help" then F.Message("/fbc opens the codex. Commands: today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
     elseif command=="resetpos" then F.ResetWindowPosition("journal")
     else F.Toggle() end
 end
