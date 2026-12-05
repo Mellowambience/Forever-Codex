@@ -183,7 +183,7 @@ local function label(parent,value,x,y,width,font)
     local t=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
 end
 local function button(parent,value,x,y,width,fn)
-    local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetPoint("TOPLEFT",x,y); b:SetSize(width,25); b:SetText(value); b:SetScript("OnClick",fn); return b
+    local b=F.CreateTextButton(parent); b:SetPoint("TOPLEFT",x,y); b:SetSize(width,25); b:SetText(value); b:SetScript("OnClick",fn); return b
 end
 function F.UpdateSaleButton()
     if not F.sellWindow then return end
@@ -205,7 +205,7 @@ function F.RefreshSeller()
         if not r then
             r=CreateFrame("Frame",nil,w.content); r:SetSize(402,68)
             r.icon=r:CreateTexture(nil,"ARTWORK"); r.icon:SetSize(24,24); r.icon:SetPoint("TOPLEFT",0,-2)
-            r.title=label(r,"",32,0,278,"GameFontNormalSmall"); r.detail=label(r,"",32,-20,278)
+            r.title=F.SingleLineText(label(r,"",32,0,278,"GameFontNormalSmall")); r.detail=label(r,"",32,-20,278)
             r:EnableMouse(true); r:SetScript("OnEnter",function(self) F.ShowItemTooltip(self,self.entry.id,self.entry.link) end); r:SetScript("OnLeave",function() GameTooltip:Hide() end)
             r.keep=button(r,"Keep",324,0,75,function() F.KeepItem(r.entry.id) end)
             w.rows[i]=r

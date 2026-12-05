@@ -10,30 +10,41 @@ function F.RecordEncounter(r,s)
         if n<30 or r.locations[key] then r.locations[key]=p end
     end
 end
+function F.NormalizeAtlasPoint(value)
+    if type(value)~="table" then return end
+    local map,x,y=F.ValidID(value.mapID),value.x,value.y
+    if not map or not F.IsNumber(x) or not F.IsNumber(y) or x<0 or x>1 or y<0 or y>1 then return end
+    return {mapID=map,x=x,y=y}
+end
+
+function F.ReadAtlasPoint()
+    local map=F.ValidID(F.Safe(C_Map and C_Map.GetBestMapForUnit,"player"))
+    local position=map and F.Safe(C_Map and C_Map.GetPlayerMapPosition,map,"player")
+    if type(position)~="table" and type(position)~="userdata" then return end
+    local ok,x,y=pcall(function() return position:GetXY() end)
+    if ok then return F.NormalizeAtlasPoint({mapID=map,x=x,y=y}) end
+end
+
 function F.EnrichSnapshot(s)
     local _,build=GetBuildInfo(); if F.IsText(build) then s.build=build end
     s.seenAt=GetTime()
-    s.location=nil
-    if C_Map then
-        local map=F.Safe(C_Map.GetBestMapForUnit,"player")
-        map=F.ValidID(map)
-        local p=map and F.Safe(C_Map.GetPlayerMapPosition,map,"player")
-        if (type(p)=="table" or type(p)=="userdata") and type(p.GetXY)=="function" then
-            local ok,x,y=pcall(p.GetXY,p)
-            if ok and F.IsNumber(x) and F.IsNumber(y) and x>=0 and x<=1 and y>=0 and y<=1 then
-                s.location={mapID=map,x=x,y=y,zone=s.zone,build=s.build,instance=F.Safe(IsInInstance) and "instance" or "outdoor"}
-            end
-        end
+    local point=F.ReadAtlasPoint()
+    if point then
+        point.zone,point.build=s.zone,s.build
+        point.instance=F.Safe(IsInInstance) and "instance" or "outdoor"
     end
+    s.location=point
 end
 function F.OpenLocation(r)
     local first=keys(r.locations)[1]; local p=first and r.locations[first]
     if not p then F.Message("No encounter location has been recorded for this creature yet."); return end
     F.OpenEncounterPoint(p)
 end
-function F.OpenEncounterPoint(p)
-    if InCombatLockdown() then F.Message("Open this location after combat."); return end
-    if C_Map and UiMapPoint and C_Map.SetUserWaypoint and F.Safe(C_Map.CanSetUserWaypointOnMap,p.mapID) then
+function F.OpenEncounterPoint(p, markWaypoint)
+    p=F.NormalizeAtlasPoint(p)
+    if not p then return end
+    if F.Safe(InCombatLockdown) then F.Message("Open this location after combat."); return end
+    if markWaypoint~=false and C_Map and UiMapPoint and C_Map.SetUserWaypoint and F.Safe(C_Map.CanSetUserWaypointOnMap,p.mapID) then
         local ok,point=pcall(UiMapPoint.CreateFromCoordinates,p.mapID,p.x,p.y)
         if ok then pcall(C_Map.SetUserWaypoint,point) end
     end
@@ -56,15 +67,29 @@ function F.ZoneSummary()
 end
 function F.Rows(query,kind,status,options)
     options=options or {}; local rows={}; query=string.lower(query or "")
+    local min,max=tonumber(options.minLevel),tonumber(options.maxLevel)
+    local tracked=status=="Tracked" and F.TrackedCreatures()
     for _,r in pairs(F.db.creatures) do
-        local hay=r.name.." "..(r.kind or "").." "..table.concat(keys(r.zones)," ").." "..r.id
-        for _,l in pairs(r.loot or {}) do hay=hay.." "..(l.link or "").." "..(l.itemID or "") end
-        if F.Reference then local ref=F.Reference(r.id); if ref then for _,l in ipairs(ref.loot or {}) do hay=hay.." "..(l.name or "").." "..l.itemID end end end
-        local min,max=tonumber(options.minLevel),tonumber(options.maxLevel)
         local levelOK=(not min or (r.level and r.level>=min)) and (not max or (r.level and r.level<=max))
         local zoneOK=not options.zone or options.zone=="All zones" or r.zones[options.zone]
         local professionOK=not options.profession or options.profession=="All professions" or r.professions[options.profession]
-        if (not kind or kind=="All types" or kind==r.kind) and (not status or status=="All research" or status==F.Tier(r.kills) or (status=="Bookmarked" and r.favorite) or (status=="Tracked" and F.TrackedCreatures()[r.id])) and levelOK and zoneOK and professionOK and string.find(string.lower(hay),query,1,true) then rows[#rows+1]=r end
+        if levelOK and zoneOK and professionOK and (not kind or kind=="All types" or kind==r.kind)
+           and (not status or status=="All research" or status==F.Tier(r.kills)
+            or (status=="Bookmarked" and r.favorite) or (tracked and tracked[r.id])) then
+            if query=="" then
+                rows[#rows+1]=r
+            else
+                local hay={r.name,r.kind or "",table.concat(keys(r.zones)," "),r.id}
+                for _,l in pairs(r.loot or {}) do hay[#hay+1]=l.link or ""; hay[#hay+1]=l.itemID or "" end
+                local ref=F.Reference and F.Reference(r.id)
+                if ref then
+                    for _,l in ipairs(ref.loot or {}) do
+                        hay[#hay+1]=l.name or ""; hay[#hay+1]=l.itemID
+                    end
+                end
+                if string.find(string.lower(table.concat(hay," ")),query,1,true) then rows[#rows+1]=r end
+            end
+        end
     end
     table.sort(rows,function(a,b)
         if options.sort=="Most kills" and a.kills~=b.kills then return a.kills>b.kills end

@@ -1,4 +1,28 @@
-# Forever Codex 0.3.20 beta
+# Forever Codex 1.0.0
+
+## Start on Today's Page
+
+Click the minimap book or type **/fbc**. Choose **Open Bestiary** to browse discoveries or **Write my tale** to start a story from recorded adventures. **Campfire Tales** opens the story archive. Professions, Gold Planner, Atlas, and Class Chapter stay in the bottom row. Forever Codex works on its own. Companion integrations are optional.
+
+## Illustrated Campfire Tales
+
+In Campfire Tales, select a draft or saved story and click **Illustrated card**. Preview the whole tale on one illustrated card, select and copy the caption, and use **Take WoW screenshot** for a full game screenshot with the card controls hidden. For a card-only PNG, click **Prepare PNG export**, press Ctrl+C, then paste into the bundled CampfireCardExporter.html in a browser, then choose **Download PNG** after the preview appears. Edit the title, byline, or story in the exporter, then click **Preview** again before downloading. Long exports grow taller to fit the story. If a card is too tall to export reliably, trim the card draft in the exporter; the original in-game tale stays unchanged. Posting to X is optional. You can download a PNG without opening X. Hashtags can be toggled. New tales vary travel transitions, focus on a few recorded events, and describe quest turn-ins and confirmed skinning separately.
+
+## Companions
+
+Open **Companions** on Today's Page to reach the tools installed alongside the Codex. My Professions links to Forever Fishing. Auctionator can supply dated price quotes to Gold Planner. Spoken settings are available when Spoken is loaded.
+
+## Player Voices
+
+Click **Player Voices** at the top of Today's Page, or use **/fbc voices**, to select separate Original, Storyteller, Grave, or Bright delivery for your character and other players. Enable **My lines** to hear your own eligible chat. Presets use Spoken Players' Windows voice shaping. Installed Spoken voice models retain their original delivery. Player Voices identifies your active narrator and links to Spoken Players' voicepack setup.
+
+## Class Chapter
+
+Open **Class chapter** on Today's Page or type **/fbc class**. Each class has its own title and roleplay prompt. The spell journal logs successful player casts reported by the game, including utility spells, and shows counts and last use. Sort by recent casts or most cast. The latest 200 distinct spell entries are kept per character.
+
+## Sales Ledger
+
+Open your mailbox and choose **Sales ledger** in Gold Planner or type **/fbc ledger**. See payments awaiting collection, pending payments, and recognized expired or cancelled listings in the loaded inbox. The view updates with the mailbox. Payments may include returned deposits, and historical totals are unavailable.
 
 ## Today's Page
 
@@ -6,7 +30,7 @@
 
 ## Professions and Gold Planner
 
-Open My Professions with /fbc professions or Gold Planner with /fbc gold. Open your profession and select Import recipes to populate the planner. At the Auction House, choose a recipe and click Check prices to refresh its output and material quotes. The estimate and shopping list update when the search finishes. Recalculate also picks up manual searches and changed bag contents. Estimates value all materials at market price and use the recipe's minimum output after the configured AH cut. Buy cost covers only the missing materials in your bags. Estimates omit deposits and demand. Pin recipes to track materials. /fbc feedback prepares a copyable report.
+Open My Professions with /fbc professions or Gold Planner with /fbc gold. Open your profession and select Import recipes to populate the planner. At the Auction House, choose a recipe and click Check prices to refresh its output and material quotes. The estimate and shopping list update when the search finishes. Recalculate also picks up manual searches and changed bag contents. Estimates value all materials at market price and use the recipe's minimum output after the configured AH cut. Buy cost covers only the missing materials in your bags. Estimates omit deposits and demand. Pin recipes to track materials. Choose Pinned recipes in Gold Planner or Pinned recipes on Today's Page. Bag counts update as you gather, and View creature loot opens the first matching source recorded in your current zone. /fbc feedback prepares a copyable report.
 
 ## Install and open
 
@@ -27,7 +51,7 @@ Your first confirmed creature kill adds an entry. Further kills advance mileston
 
 The Codex dismisses its windows when combat begins. Open it again after combat. Dragging places a window where you drop it. Use `/fbc resetpos` to return the journal to automatic placement.
 
-Use **Theme** in the Bestiary or Campfire Tales to switch both chapters. **Gothic Aether** is the default, with violet ink, lavender headings, and blue accents. **Aged Parchment**, **Moonlit Silver**, and **Ember and Brass** offer different paper and ink palettes. The Codex remembers your choice after reload.
+Use **Theme** in the Bestiary or Campfire Tales to switch both chapters. **Gothic Aether** is the default, with violet ink, lavender headings, and blue accents. **Aged Parchment**, **Moonlit Silver**, and **Ember and Brass** offer different paper and ink palettes. The picker names the active theme. The four presets have their own seals, including on illustrated story cards. The Codex remembers your choice after reload.
 
 ## Controls
 
@@ -94,7 +118,7 @@ Choose a 5% or 15% AH cut to match the auction house you use. Net proceeds assum
 
 This build also previews expanded models, encounter-vicinity maps, known-recipe tracking and a small partial reference pack. Native profession and auction capture testing are still pending; this is not the 1.0 release.
 
-## Auction selling
+## Auction selling (experimental)
 
 Run `/fbc sell` (or choose Auction seller in Loot). The seller also opens when you visit an Auction House. It automatically prepares a queue of recorded loot in your current bags. Choose match price or undercut by 1%, a stack quantity, 12/24/48 hours, a minimum unit price, and a maximum deposit. Choose the AH cut that applies to your auction house. Use Post next for each posting; if the game requires a price confirmation, the button changes to Confirm price. No unattended posting, purchases, or auction cancellation is performed. Price lookups are serialized and respect the game throttle.
 
@@ -102,7 +126,7 @@ Tracked items, pinned-recipe ingredients, bookmarked creature loot and your Keep
 
 Prices must be no older than two days. Missing prices switch the main button to Find prices. After quotes load, it changes to Post next. Items with no listings remain skipped. The queue skips auctions that do not beat vendor value after commission and the possible deposit loss. Rules are saved; every post rechecks the current bags, price and protections. Posting stops on errors and waits for the game before accepting another request. Close the AH to stop the flow. A request without a response can be cleared with Refresh queue after 15 seconds.
 
-This path uses Forever's supported C_AuctionHouse posting APIs. Unsupported clients show an explanation and leave posting to the native AH. Local posting/confirmation tests pass; live AH posting still needs validation before public release.
+This path uses Forever's supported C_AuctionHouse posting APIs. Unsupported clients show an explanation and leave posting to the native AH. Automated posting and confirmation tests pass; live posting is not yet verified. Use the native Auction House if you prefer.
 
 ## Window behavior
 

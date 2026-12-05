@@ -12,7 +12,7 @@ local function plain(value, limit)
 end
 
 local function button(w, title, x, y, width, action)
-    local b = CreateFrame("Button", nil, w, "UIPanelButtonTemplate")
+    local b = F.CreateTextButton(w)
     b:SetSize(width, 24)
     b:SetPoint("TOPLEFT", x, y)
     b:SetText(title)
@@ -37,7 +37,7 @@ local function edit(w, x, y, width, limit)
     return field
 end
 
-local function panel(key, name, title, width, height)
+function F.CreateProfessionPanel(key, name, title, width, height)
     local w = CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
     w:SetSize(width, height)
     F.RegisterWindow(key, w, width, height)
@@ -62,7 +62,14 @@ local function panel(key, name, title, width, height)
     grip:SetScript("OnDragStop", stopMoving)
     w.stopCodexDrag = stopMoving
     w.TitleText:SetText(title)
-    F.StyleCodexHeading(w.TitleText, F.GetCodexTheme())
+    w.themeRule = w:CreateTexture(nil,"BACKGROUND",nil,6)
+    w.themeRule:SetPoint("TOPLEFT",10,-28)
+    w.themeRule:SetPoint("TOPRIGHT",-10,-28)
+    w.themeRule:SetHeight(2)
+    F.RegisterThemeChapter(w,function(frame,theme)
+        F.StyleCodexHeading(frame.TitleText,theme)
+        frame.themeRule:SetColorTexture(theme.trim[1],theme.trim[2],theme.trim[3],.8)
+    end)
     w:Hide()
     tinsert(UISpecialFrames, name)
     return w
@@ -140,7 +147,7 @@ end
 function F.OpenProfessions()
     if F.Safe(InCombatLockdown) then return end
     if not professionWindow then
-        local w = panel("professions","ForeverCodexProfessions","Forever Codex - My Professions",525,315)
+        local w = F.CreateProfessionPanel("professions","ForeverCodexProfessions","Forever Codex - My Professions",525,315)
         professionWindow = w
         local function render(row)
             w.selected = row
@@ -176,9 +183,10 @@ function F.OpenProfessions()
         end)
         w.status = label(w,"Open recipes, then Import recipes to fill the Gold Planner.",20,-184)
         w.status:SetWidth(477)
-        button(w,"Gold planner",20,-224,126,function()
+        button(w,"Gold Planner",20,-224,126,function()
             F.OpenGoldPlanner(w.selected and w.selected.name)
         end)
+        button(w,"Fishing journal",155,-224,126,function() F.OpenCompanion("fishing") end)
         button(w,"Bestiary",400,-264,100,function()
             F.CreateUI()
             if F.ShowManaged("journal") then F.Render() end
@@ -262,12 +270,38 @@ local function signedMoney(amount)
     return (amount < 0 and "-" or "+") .. F.Money(math.abs(amount))
 end
 
-local function drawPlan(w, id)
+local function materialProgress(recipe, crafts)
+    local lines, missing, total, covered, unknown = {}, {}, 0, 0, 0
+    for _, id in ipairs(F.Keys(recipe.reagents)) do
+        local needed = recipe.reagents[id] * crafts
+        local owned = F.InventoryCount(id)
+        local status = "Bag count unavailable"
+        total = total + 1
+        if not F.IsNumber(owned) then
+            unknown = unknown + 1
+        elseif owned >= needed then
+            covered = covered + 1
+            status = owned .. "/" .. needed .. " in bags"
+        else
+            missing[id] = needed - owned
+            status = owned .. "/" .. needed .. " in bags, need " .. missing[id]
+        end
+        lines[#lines+1] = F.ItemInfo(id).name .. "  |  " .. status
+    end
+    local summary = covered .. "/" .. total .. " ingredient types covered for " .. crafts .. (crafts == 1 and " craft" or " crafts")
+    if unknown > 0 then summary = summary .. " (" .. unknown .. " bag counts unavailable)" end
+    if recipe.partial then summary = summary .. " (recorded ingredients only)" end
+    return summary, lines, missing
+end
+
+local function drawPlan(w, id, keepScroll)
     local recipe = w.recipes[id]
     w.selected = recipe and id or nil
+    w.sourceID = nil
+    w.source:Hide()
     w.pin:SetShown(recipe ~= nil and not F.readOnly)
     if not recipe then
-        w.detail:SetText("No recipes in this view. Open My professions, choose a profession, open its recipes, then click Import recipes.")
+        w.detail:SetText(w.pinned and "No pinned recipes. Choose All professions, select a recipe, then click Pin recipe." or "No recipes in this view. Open My Professions, choose a profession, open its recipes, then click Import recipes.")
         w.detailBody:SetHeight(math.max(174,w.detail:GetStringHeight()+10))
         w.scroll:SetVerticalScroll(0)
         return
@@ -287,18 +321,42 @@ local function drawPlan(w, id)
         for _, item in ipairs(plan.missing) do lines[#lines+1] = "  " .. F.ItemInfo(item).name end
     end
     lines[#lines+1] = ""
-    lines[#lines+1] = #plan.shopping == 0 and "Materials for one craft are in your bags."
-        or (plan.inventoryUnknown and "Materials to check (some bag counts unavailable)" or "Shopping list for one craft")
-    for _, item in ipairs(plan.shopping) do lines[#lines+1] = "  " .. item.count .. " x " .. F.ItemInfo(item.id).name end
+    local crafts = F.db.trackedRecipes[id]
+    local summary, ingredients, missing = materialProgress(recipe, crafts or 1)
+    lines[#lines+1] = (crafts and "Pinned materials: " or "Materials: ") .. summary
+    for _, line in ipairs(ingredients) do lines[#lines+1] = line end
+    if crafts and next(missing) then
+        local sources = F.ObservedMaterialSources(missing, F.Safe(GetRealZoneText))
+        if #sources > 0 then
+            lines[#lines+1] = ""
+            lines[#lines+1] = "Observed creature loot in this zone"
+            for i=1,math.min(3,#sources) do
+                local source, names = sources[i], {}
+                for _, item in ipairs(source.items) do names[#names+1] = F.ItemInfo(item).name end
+                lines[#lines+1] = source.creature.name .. " - " .. table.concat(names,", ")
+            end
+            w.sourceID = sources[1].creature.id
+            w.source:Show()
+        else
+            lines[#lines+1] = "No matching creature loot recorded in this zone."
+        end
+    end
     w.detail:SetText(table.concat(lines,"\n"))
     w.detailBody:SetHeight(math.max(168,w.detail:GetStringHeight()+10))
-    w.scroll:SetVerticalScroll(0)
+    if not keepScroll then w.scroll:SetVerticalScroll(0) end
 end
 
-function F.OpenGoldPlanner(profession, recipeID)
+function F.RefreshGoldMaterials()
+    local w = goldWindow
+    if not w or F.activeWindow ~= "goldPlanner" or not w:IsShown() or not w.selected then return end
+    w.plans[w.selected] = F.EstimateCraft(w.recipes[w.selected])
+    drawPlan(w, w.selected, true)
+end
+
+function F.OpenGoldPlanner(profession, recipeID, pinned)
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not goldWindow then
-        local w = panel("goldPlanner","ForeverCodexGoldPlanner","Forever Codex - Gold Planner",570,408)
+        local w = F.CreateProfessionPanel("goldPlanner","ForeverCodexGoldPlanner","Forever Codex - Gold Planner",570,438)
         goldWindow = w
         w.pick = F.Dropdown(w,"Choose recipe",20,-39,385,function() return w.order end,function(id)
             w.pick:SetText(w.recipes[id].name .. "  v")
@@ -313,7 +371,7 @@ function F.OpenGoldPlanner(profession, recipeID)
             local targets = F.CraftPriceTargets(w.recipes[w.selected])
             if #targets > 20 then w.status:SetText("This recipe has too many materials. Search items in the AH, then Recalculate."); return end
             F.FindSalePrices(targets, function(message) w.status:SetText(message) end,
-                function() if w:IsShown() then F.OpenGoldPlanner(w.profession) end end)
+                function() if w:IsShown() then F.OpenGoldPlanner(w.profession,nil,w.pinned) end end)
         end)
         w.scroll = CreateFrame("ScrollFrame",nil,w,"UIPanelScrollFrameTemplate")
         w.scroll:SetPoint("TOPLEFT",20,-78)
@@ -330,22 +388,28 @@ function F.OpenGoldPlanner(profession, recipeID)
         w.status = label(w,"At the AH: Check prices, review the estimate, then pin your recipe.",20,-303)
         w.status:SetWidth(525)
         w.status:SetJustifyH("LEFT")
-        button(w,"Recalculate",415,-271,130,function() F.OpenGoldPlanner(w.profession) end)
+        button(w,"Recalculate",415,-271,130,function() F.OpenGoldPlanner(w.profession,nil,w.pinned) end)
         w.pin = button(w,"Pin recipe",20,-364,115,function()
             local id = w.selected
             if not id then return end
             F.TrackRecipe(id,F.db.trackedRecipes[id] and 0 or 1)
-            drawPlan(w,id)
+            if w.pinned then F.OpenGoldPlanner(nil,nil,true) else drawPlan(w,id) end
         end)
         button(w,"All professions",145,-364,125,function() F.OpenGoldPlanner() end)
-        button(w,"My professions",280,-364,130,F.OpenProfessions)
+        button(w,"My Professions",280,-364,130,F.OpenProfessions)
         button(w,"Auction seller",420,-364,125,F.OpenSeller)
+        w.source = button(w,"View creature loot",400,-397,145,function()
+            if w.sourceID then F.OpenBestiary(w.sourceID,"Loot") end
+        end)
+        button(w,"Pinned recipes",20,-397,125,function() F.OpenGoldPlanner(nil,nil,true) end)
+        button(w,"Sales ledger",154,-397,125,F.OpenSalesLedger)
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("goldPlanner") end)
     end
     local w = goldWindow
-    w.profession, w.order, w.recipes, w.plans = profession, {}, {}, {}
+    w.profession, w.pinned, w.order, w.recipes, w.plans = profession, pinned, {}, {}, {}
     for id, recipe in pairs(F.db.recipes) do
-        if recipe.learnedBy[F.character] and (not profession or recipe.profession == profession) then
+        if recipe.learnedBy[F.character] and (not profession or recipe.profession == profession)
+            and (not pinned or F.db.trackedRecipes[id]) then
             w.recipes[id], w.plans[id] = recipe,F.EstimateCraft(recipe)
             w.order[#w.order+1] = id
         end
@@ -372,7 +436,7 @@ local feedback
 function F.OpenFeedback()
     if F.Safe(InCombatLockdown) then return end
     if not feedback then
-        local w = panel("feedback","ForeverCodexFeedback", "Forever Codex - Give feedback", 620, 300)
+        local w = F.CreateProfessionPanel("feedback","ForeverCodexFeedback", "Forever Codex - Give feedback", 620, 300)
         local prompts = {"What were you trying to do?", "What happened?", "What would have helped?"}
         local fields = {}
         for i, prompt in ipairs(prompts) do

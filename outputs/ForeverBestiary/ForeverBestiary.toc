@@ -2,11 +2,11 @@
 ## Title: Forever Codex
 ## Notes: An adventure journal with a bestiary, field notes and Campfire Tales.
 ## Author: Forever Bestiary
-## Version: 0.3.20
+## Version: 1.0.0
 ## X-Curse-Project-ID: 1787762
 ## IconTexture: Interface\AddOns\ForeverBestiary\Media\CodexIcon
 ## SavedVariables: ForeverBestiaryDB, ForeverBestiaryBackup, ForeverBestiaryPrices, ForeverBestiarySupport
-## SavedVariablesPerCharacter: ForeverCodexTales
+## SavedVariablesPerCharacter: ForeverCodexTales, ForeverCodexPhotos, ForeverCodexClass
 ## AllowLoadGameType: camelot
 ForeverBestiary.lua
 Themes.lua
@@ -28,9 +28,14 @@ Support.lua
 TaleVoices.lua
 TaleWriter.lua
 Tales.lua
+IllustratedTales.lua
 TalesUI.lua
 Atlas.lua
 Professions.lua
 Today.lua
+SalesLedger.lua
+ClassChapter.lua
+Companions.lua
+PlayerVoices.lua
 Events.lua
 

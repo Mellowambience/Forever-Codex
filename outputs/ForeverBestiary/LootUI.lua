@@ -4,7 +4,7 @@ local function text(parent,value,x,y,width,font)
     local t=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
 end
 local function button(parent,title,x,y,width,fn)
-    local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(width,24); b:SetPoint("TOPLEFT",x,y); b:SetText(title); b:SetScript("OnClick",fn); return b
+    local b=F.CreateTextButton(parent); b:SetSize(width,24); b:SetPoint("TOPLEFT",x,y); b:SetText(title); b:SetScript("OnClick",fn); return b
 end
 function F.HideDetailPanels() for _,p in pairs(pools) do p:Hide() end end
 function F.RenderLoot(parent,r)
