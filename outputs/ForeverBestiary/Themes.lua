@@ -27,7 +27,7 @@ local presets = {
         row = {.11, .18, .26}, selection = {.18, .32, .44}, grain = {.72, .82, .92}, edge = {.43, .57, .69},
     },
     {
-        name = "Ember and Brass", short = "Ember", seal = "Ember", headingFile = "Fonts\\SKURRI.TTF",
+        name = "Ember and Brass", short = "Ember", seal = "Ember", headingFile = "Fonts\\SKURRI.TTF", headingFallback = "Fonts\\MORPHEUS.TTF",
         cover = {.105, .042, .04}, sidebar = {.195, .08, .075}, panel = {.255, .105, .09},
         paper = {.895, .695, .475}, ink = {.225, .085, .07}, secondaryInk = {.32, .13, .09},
         text = {1, .945, .875}, muted = {.88, .745, .66}, accent = {1, .755, .455},
@@ -55,9 +55,35 @@ function F.HideNativeCodexInset(frame)
     end
 end
 
+local function textureLoaded(texture, path)
+    local ok, applied = pcall(texture.GetTexture, texture)
+    if not ok or applied == nil or applied == false or applied == "" or applied == 0 then
+        ok, applied = pcall(texture.GetTextureFileID, texture)
+        if not ok or applied == nil or applied == false or applied == 0 then return false end
+    end
+    if type(applied) == "string" and path and not applied:lower():find((path:match("([^\\/]+)$") or path):lower(), 1, true) then
+        -- GetTexture can echo a requested path even when the file is missing; FileID 0 is the reliable miss.
+        local idOk, fileID = pcall(texture.GetTextureFileID, texture)
+        if idOk and (fileID == 0 or fileID == false or fileID == nil) then return false end
+    end
+    return true
+end
+
 function F.ApplyThemeSeal(texture, theme, color, alpha)
-    texture:SetTexture(media .. "Theme" .. theme.seal)
-    local rgb = color or theme.accent
+    if not texture then return end
+    local function try(path)
+        local ok, result = pcall(texture.SetTexture, texture, path)
+        return ok and result ~= false and textureLoaded(texture, path)
+    end
+    local path = media .. "Theme" .. (theme and theme.seal or defaultTheme.seal)
+    if not try(path) then
+        try(media .. "Theme" .. defaultTheme.seal)
+        if theme and not theme.sealFallbackNoted then
+            theme.sealFallbackNoted = true
+            F.Message("Theme art for " .. (theme.name or "this theme") .. " could not load; using " .. defaultTheme.name .. " art.")
+        end
+    end
+    local rgb = (theme and (color or theme.accent)) or defaultTheme.accent
     F.Safe(texture.SetVertexColor, texture, rgb[1], rgb[2], rgb[3], alpha or 1)
 end
 
@@ -100,25 +126,50 @@ function F.SetCodexTheme(name)
     return true
 end
 
+local function fontApplied(region, file)
+    local ok, applied, size = pcall(region.GetFont, region)
+    if not ok or not F.IsText(applied) then return false end
+    local want = file:match("([^\\/]+)%.%w+$") or file
+    if applied ~= file and not applied:lower():find(want:lower(), 1, true) then return false end
+    -- A missing face can still "apply" its path and then render at zero height.
+    if F.IsText(F.Safe(region.GetText, region)) and F.Safe(region.GetText, region):find("%S") then
+        local height = F.Safe(region.GetStringHeight, region)
+        if height == 0 then return false end
+    end
+    return F.IsNumber(size)
+end
+
 function F.StyleCodexHeading(region, theme, color)
     if not region then return end
-    F.Safe(region.SetTextColor, region, unpack(color or theme.accent))
+    F.Safe(region.SetTextColor, region, unpack(color or (theme and theme.accent) or defaultTheme.accent))
     local locale = F.Safe(GetLocale)
-    local face = (locale == "enUS" or locale == "enGB") and theme.headingFile or nil
+    local face = (locale == "enUS" or locale == "enGB") and theme and theme.headingFile or nil
     local original = headingFonts[region]
-    if face and not original then
+    if not original then
         local ok, file, size, flags = pcall(region.GetFont, region)
         if ok and F.IsText(file) and F.IsNumber(size) then
             original = {file = file, size = size, flags = F.IsText(flags) and flags or ""}
             headingFonts[region] = original
         end
     end
-    if original then
-        if face then
-            local ok, result = pcall(region.SetFont, region, face, original.size, original.flags)
-            if ok and result ~= false then return end
+    if not original then return end
+    local function apply(file)
+        if not F.IsText(file) then return false end
+        local ok, result = pcall(region.SetFont, region, file, original.size, original.flags)
+        return ok and result ~= false and fontApplied(region, file)
+    end
+    if face and apply(face) then return end
+    if theme and F.IsText(theme.headingFallback) and apply(theme.headingFallback) then
+        if face and not theme.headingFallbackNoted then
+            theme.headingFallbackNoted = true
+            F.Message("The " .. theme.name .. " heading font is unavailable; using a fallback font.")
         end
-        F.Safe(region.SetFont, region, original.file, original.size, original.flags)
+        return
+    end
+    F.Safe(region.SetFont, region, original.file, original.size, original.flags)
+    if face and not theme.headingFallbackNoted then
+        theme.headingFallbackNoted = true
+        F.Message("The " .. theme.name .. " heading font is unavailable; using the default font.")
     end
 end
 

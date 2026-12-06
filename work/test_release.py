@@ -21,6 +21,8 @@ function CreateFrame(kind,name,parent,template)
  function f:CreateFontString() return CreateFrame("FontString") end
  function f:CreateTexture() return CreateFrame("Texture",nil,self) end
  function f:SetTexture(t) self.texture=t end
+ function f:GetTexture() return self.texture end
+ function f:GetTextureFileID() return self.texture and 1 or 0 end
  function f:SetSize(width,height) self.width=width; self.height=height end
  function f:SetPoint(...) self.point={...} end
  function f:GetNormalTexture() return CreateFrame("Texture") end

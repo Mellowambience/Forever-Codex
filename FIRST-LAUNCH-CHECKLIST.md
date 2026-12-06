@@ -19,4 +19,4 @@ Do Level A step 1 first. With WoW closed, **rename** (do not delete) the account
 
 ## Installing the repository ZIP over the installed copy (needs your go)
 
-Only if you want the exact repo build rather than the already-installed copy: close WoW, rename the installed `ForeverBestiary` AddOns folder to `ForeverBestiary.old`, extract `ForeverCodex-1.0.0.zip` so `ForeverBestiary` sits directly in `_forever_\Interface\AddOns`, then run Level A. SHA-256 of the ZIP built from this branch: de40f085e87bbfdd9aeb139e191b7fa18ecd228a95cd94ba90eaf3574a98de98.
+Only if you want the exact repo build rather than the already-installed copy: close WoW, rename the installed `ForeverBestiary` AddOns folder to `ForeverBestiary.old`, extract `ForeverCodex-1.0.0.zip` so `ForeverBestiary` sits directly in `_forever_\Interface\AddOns`, then run Level A. SHA-256 of the ZIP built from this branch: 017f59afc4aa8dcc9b485a4a68571c2e11943e2fd099bb5fd9efb6d342b110af.

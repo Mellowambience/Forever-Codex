@@ -4,6 +4,7 @@
 - Choose from four journal themes. Long labels fit their controls; hover to read the full text.
 - Take an in-game screenshot or export a card-only PNG offline. The preview appears when you paste the card data; no social account is needed.
 - Assisted auction selling remains experimental; live posting has not been verified.
+- If a theme font or seal cannot load, fall back to readable default art and font so the page is never bare text. Ember and Brass now tries MORPHEUS when SKURRI is missing.
 
 # 1.0.0-rc.2
 
