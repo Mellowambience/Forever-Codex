@@ -86,4 +86,8 @@ These are plans, not promises:
 
 The goal is a codex worth opening while you play, not a pile of tabs or a promise to make everyone rich overnight. If something feels confusing or breaks, let me know what you were doing. That helps shape the next patch.
 
+## Source and feedback
+
+Source and issues live at [github.com/Mellowambience/Forever-Codex](https://github.com/Mellowambience/Forever-Codex). In game, **/fbc feedback** prepares a report you can paste into CurseForge comments.
+
 Built for **World of Warcraft Forever 1.60.1 / Interface 16001**. Unofficial and not affiliated with Blizzard Entertainment. Creature models come from your installed client; they are not bundled in the addon.
