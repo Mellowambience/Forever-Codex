@@ -13,7 +13,7 @@ end
 
 local function button(w, title, x, y, width, action)
     local b = F.CreateTextButton(w)
-    b:SetSize(width, 24)
+    b:SetSize(width, F.UI.buttonHeight)
     b:SetPoint("TOPLEFT", x, y)
     b:SetText(title)
     b:SetScript("OnClick", action)
@@ -21,7 +21,7 @@ local function button(w, title, x, y, width, action)
 end
 
 local function label(w, value, x, y)
-    local text = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = w:CreateFontString(nil, "OVERLAY", F.UI.font.small)
     text:SetPoint("TOPLEFT", x, y)
     text:SetText(value)
     return text

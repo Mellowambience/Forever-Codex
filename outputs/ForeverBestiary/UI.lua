@@ -9,7 +9,7 @@ local function label(parent,font,text,x,y,width)
     t:SetJustifyH("LEFT"); if width then t:SetWidth(width) end; t:SetText(text or ""); return t
 end
 local function button(parent,text,x,y,width,fn)
-    local b=F.CreateTextButton(parent); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(text); b:SetScript("OnClick",fn); return b
+    return F.Button(parent,text,x,y,width,fn)
 end
 local function bg(parent,r,g,b,a)
     local t=parent:CreateTexture(nil,"BACKGROUND"); t:SetAllPoints(); t:SetColorTexture(r,g,b,a or 1); return t
@@ -338,7 +338,7 @@ function F.CreateUI()
     local list=CreateFrame("Frame",nil,w); list:SetSize(275,visibleRows*34); list:SetPoint("TOPLEFT",16,-225); list:EnableMouseWheel(true)
     list:SetScript("OnMouseWheel",function(_,delta) filters.offset=filters.offset-delta; F.Render() end)
     for i=1,visibleRows do
-        local b=CreateFrame("Button",nil,list); b:SetSize(275,32); b:SetPoint("TOPLEFT",0,-(i-1)*34); b.tint=bg(b,.19,.121,.081)
+        local b=CreateFrame("Button",nil,list); b:SetSize(275,32); b:SetPoint("TOPLEFT",0,-(i-1)*34); b.tint=bg(b,.19,.121,.081); F.AddRowFeedback(b)
         b.selectionEdge=bookBand(b,1,0,0,2,32)
         b.title=F.SingleLineText(label(b,"GameFontNormalSmall","",8,-3,255)); b.info=F.SingleLineText(label(b,"GameFontHighlightSmall","",8,-17,255))
         b:SetScript("OnClick",function(self) F.selected=self.record.id; F.db.settings.selected=F.selected; scroll:SetVerticalScroll(0); F.Render() end)

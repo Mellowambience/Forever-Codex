@@ -1,5 +1,54 @@
 local _, F = ...
 local serial=0
+
+-- One spacing and type scale for every Codex window. Windows read these instead of
+-- hard-coding their own numbers, so padding, button height and text roles stay in step.
+F.UI={
+    pad=20,          -- window edge to content
+    gap=8,           -- between related controls
+    section=16,      -- between groups
+    titleBar=26,     -- native title strip height
+    buttonHeight=24, -- every text button
+    rowHeight=32,    -- list rows
+    font={
+        title="GameFontNormalHuge",       -- page heading (Today's Page)
+        heading="GameFontNormalLarge",    -- chapter heading
+        body="GameFontHighlight",         -- reading text
+        label="GameFontNormalSmall",      -- control labels, row titles
+        small="GameFontHighlightSmall",   -- secondary text
+        hint="GameFontDisableSmall",      -- hints and empty-state help
+    },
+}
+function F.Label(parent,role,value,x,y,width)
+    local text=parent:CreateFontString(nil,"OVERLAY",F.UI.font[role] or role or F.UI.font.small)
+    if x then text:SetPoint("TOPLEFT",x,y) end
+    if width then text:SetWidth(width) end
+    F.Safe(text.SetJustifyH,text,"LEFT")
+    text:SetText(value or "")
+    return text
+end
+function F.Button(parent,value,x,y,width,action)
+    local control=F.CreateTextButton(parent)
+    control:SetSize(width,F.UI.buttonHeight)
+    if x then control:SetPoint("TOPLEFT",x,y) end
+    control:SetText(value)
+    if action then control:SetScript("OnClick",action) end
+    return control
+end
+-- Hover and pressed feedback for plain Button frames (list rows, title-bar controls).
+-- Text buttons use UIPanelButtonTemplate, which already has both states.
+function F.AddRowFeedback(row)
+    if row.codexFeedback then return row end
+    local hover=row:CreateTexture(nil,"HIGHLIGHT")
+    hover:SetAllPoints(); hover:SetColorTexture(1,1,1,.10)
+    row.codexFeedback=hover
+    if type(row.HookScript)=="function" then
+        row:HookScript("OnMouseDown",function(self) F.Safe(self.SetAlpha,self,.82) end)
+        row:HookScript("OnMouseUp",function(self) F.Safe(self.SetAlpha,self,1) end)
+        row:HookScript("OnHide",function(self) F.Safe(self.SetAlpha,self,1) end)
+    end
+    return row
+end
 local function prefixBytes(value)
     local ends={}
     for i=1,#value do
@@ -113,7 +162,7 @@ function F.AddScrollCue(scroll, above)
     update(scroll)
 end
 function F.Dropdown(parent,initial,x,y,width,provider,onChange)
-    local b=F.CreateTextButton(parent); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(initial.."  v"); b.value=initial
+    local b=F.CreateTextButton(parent); b:SetSize(width,F.UI.buttonHeight); b:SetPoint("TOPLEFT",x,y); b:SetText(initial.."  v"); b.value=initial
     b.SetChoice=function(self,v) self.value=v; self:SetText(v.."  v") end
     b:SetScript("OnClick",function(self)
         if self.popup and self.popup:IsShown() then self.popup:Hide(); return end

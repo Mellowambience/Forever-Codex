@@ -67,7 +67,7 @@ function F.BuildAtlas()
 end
 
 local function label(parent, value, x, y, span, font)
-    local text = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local text = parent:CreateFontString(nil, "OVERLAY", font or F.UI.font.body)
     text:SetPoint("TOPLEFT", x, y)
     text:SetWidth(span)
     text:SetJustifyH("LEFT")
@@ -78,7 +78,7 @@ end
 local function button(parent, title, x, y, span, action)
     local control = F.CreateTextButton(parent)
     control:SetPoint("TOPLEFT", x, y)
-    control:SetSize(span, 24)
+    control:SetSize(span, F.UI.buttonHeight)
     control:SetText(title)
     control:SetScript("OnClick", action)
     return control

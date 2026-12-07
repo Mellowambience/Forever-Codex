@@ -70,7 +70,7 @@ local function bookmark(control, x, y, width, height)
 end
 
 local function label(parent, value, x, y, font, width)
-    local text = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+    local text = parent:CreateFontString(nil, "OVERLAY", font or F.UI.font.small)
     text:SetPoint("TOPLEFT", x, y)
     text:SetJustifyH("LEFT")
     if width then text:SetWidth(width) end
@@ -90,7 +90,7 @@ end
 local function button(parent, value, x, y, width, click)
     local control = F.CreateTextButton(parent)
     control:SetPoint("TOPLEFT", x, y)
-    control:SetSize(width, 24)
+    control:SetSize(width, F.UI.buttonHeight)
     control:SetText(value)
     control:SetScript("OnClick", click)
     local buttons = window.themeButtons

@@ -105,7 +105,7 @@ local function create()
     w.controls=controls
     local function button(value,x,width,action)
         local b=F.CreateTextButton(controls)
-        b:SetSize(width,24); b:SetPoint("TOPLEFT",x,-433)
+        b:SetSize(width,F.UI.buttonHeight); b:SetPoint("TOPLEFT",x,-433)
         b:SetText(value); b:SetScript("OnClick",action)
         return b
     end

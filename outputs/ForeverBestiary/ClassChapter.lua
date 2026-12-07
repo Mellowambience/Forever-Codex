@@ -103,7 +103,7 @@ function F.OpenClassChapter()
         end
         local function button(text,x,action)
             local b=F.CreateTextButton(w)
-            b:SetPoint("TOPLEFT",x,-374); b:SetSize(126,25); b:SetText(text); b:SetScript("OnClick",action)
+            b:SetPoint("TOPLEFT",x,-374); b:SetSize(126,F.UI.buttonHeight); b:SetText(text); b:SetScript("OnClick",action)
         end
         w.heading=label(w,"GameFontNormalLarge",548,20,-37,"")
         w.prompt=label(w,"GameFontHighlight",548,20,-64,"")

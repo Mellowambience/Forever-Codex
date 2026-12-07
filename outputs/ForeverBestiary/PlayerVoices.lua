@@ -50,7 +50,7 @@ function F.OpenPlayerVoices()
         end
         local function button(title,x,y,width,fn)
             local b=F.CreateTextButton(w)
-            b:SetPoint("TOPLEFT",x,y); b:SetSize(width,25); b:SetText(title); b:SetScript("OnClick",fn)
+            b:SetPoint("TOPLEFT",x,y); b:SetSize(width,F.UI.buttonHeight); b:SetText(title); b:SetScript("OnClick",fn)
             return b
         end
         local function draw()

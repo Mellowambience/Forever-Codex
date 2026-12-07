@@ -180,10 +180,10 @@ function F.SellerEvent(event,...)
     end
 end
 local function label(parent,value,x,y,width,font)
-    local t=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
+    local t=parent:CreateFontString(nil,"OVERLAY",font or F.UI.font.small); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
 end
 local function button(parent,value,x,y,width,fn)
-    local b=F.CreateTextButton(parent); b:SetPoint("TOPLEFT",x,y); b:SetSize(width,25); b:SetText(value); b:SetScript("OnClick",fn); return b
+    return F.Button(parent,value,x,y,width,fn)
 end
 function F.UpdateSaleButton()
     if not F.sellWindow then return end

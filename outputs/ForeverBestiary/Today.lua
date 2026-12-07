@@ -85,7 +85,7 @@ local function label(parent, font, width)
 end
 local function button(parent, title, width, action)
     local b = F.CreateTextButton(parent)
-    b:SetSize(width,25); b:SetText(title); b:SetScript("OnClick",action)
+    b:SetSize(width,F.UI.buttonHeight); b:SetText(title); b:SetScript("OnClick",action)
     return b
 end
 

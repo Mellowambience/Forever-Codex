@@ -49,7 +49,7 @@ function F.OpenCompanions()
         local function button(title,x,y,action)
             local b=F.CreateTextButton(w)
             b:SetPoint("TOPLEFT",x,y)
-            b:SetSize(132,25)
+            b:SetSize(132,F.UI.buttonHeight)
             b:SetText(title)
             b:SetScript("OnClick",action)
             return b

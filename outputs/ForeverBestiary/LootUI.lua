@@ -1,10 +1,10 @@
 local _, F = ...
 local pools={}
 local function text(parent,value,x,y,width,font)
-    local t=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
+    local t=parent:CreateFontString(nil,"OVERLAY",font or F.UI.font.small); t:SetPoint("TOPLEFT",x,y); t:SetWidth(width); t:SetJustifyH("LEFT"); t:SetText(value); return t
 end
 local function button(parent,title,x,y,width,fn)
-    local b=F.CreateTextButton(parent); b:SetSize(width,24); b:SetPoint("TOPLEFT",x,y); b:SetText(title); b:SetScript("OnClick",fn); return b
+    return F.Button(parent,title,x,y,width,fn)
 end
 function F.HideDetailPanels() for _,p in pairs(pools) do p:Hide() end end
 function F.RenderLoot(parent,r)
@@ -26,7 +26,7 @@ function F.RenderLoot(parent,r)
     for i,entry in ipairs(entries) do
         local row=p.rows[i]
         if not row then
-            row=CreateFrame("Button",nil,p); row:SetWidth(560)
+            row=F.AddRowFeedback(CreateFrame("Button",nil,p)); row:SetWidth(560)
             row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(30,30); row.icon:SetPoint("TOPLEFT",0,-2)
             row.title=text(row,"",38,0,400,"GameFontNormalSmall"); row.info=text(row,"",38,-18,410)
             row.keep=button(row,"Keep",470,-25,85,function() F.KeepItem(row.entry.itemID) end)
@@ -74,7 +74,7 @@ function F.RenderCrafting(parent,r)
     for i,recipe in ipairs(recipes) do
         local row=p.rows[i]
         if not row then
-            row=CreateFrame("Button",nil,p); row:SetWidth(560); row.title=text(row,"",0,0,440,"GameFontNormalSmall"); row.info=text(row,"",0,-20,440)
+            row=F.AddRowFeedback(CreateFrame("Button",nil,p)); row:SetWidth(560); row.title=text(row,"",0,0,440,"GameFontNormalSmall"); row.info=text(row,"",0,-20,440)
             row.track=button(row,"Track",470,0,85,function() local item=row.recipe; F.TrackRecipe(item.id,F.db.trackedRecipes[item.id] and 0 or 1) end)
             row:SetScript("OnClick",function(self)
                 if C_TradeSkillUI and C_TradeSkillUI.OpenRecipe then pcall(C_TradeSkillUI.OpenRecipe,self.recipe.id)
