@@ -6,6 +6,7 @@
 - Assisted auction selling remains experimental; live posting has not been verified.
 - If a theme font or seal cannot load, fall back to readable default art and font so the page is never bare text. Ember and Brass now tries MORPHEUS when SKURRI is missing.
 - Added a minimize button in the title bar, left of Close, on every Codex window. It collapses the window to its title bar; click it again to restore. The collapsed state is remembered between sessions and shared by all Codex windows.
+- Collapsed windows now shrink to a compact title bar (about 260-420 px, sized to the title), the corner pieces no longer dangle below it, and the minimize button sits inside the title bar next to Close.
 
 # 1.0.0-rc.2
 

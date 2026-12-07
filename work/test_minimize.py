@@ -19,6 +19,9 @@ for _,f in ipairs(frames) do
  function f:GetChildren() return unpack(self.frameChildren or {}) end
  function f:GetRegions() return unpack(self.regions or {}) end
  function f:SetHeight(h) self.setHeight=h end
+ function f:SetWidth(w) self.setWidth=w end
+ function f:GetNumPoints() return self.point and 1 or 0 end
+ function f:GetPoint() return unpack(self.point or {}) end
 end
 local baseCreate=CreateFrame
 function CreateFrame(kind,name,parent,template)
@@ -28,6 +31,9 @@ function CreateFrame(kind,name,parent,template)
  function f:GetChildren() return unpack(self.frameChildren or {}) end
  function f:GetRegions() return unpack(self.regions or {}) end
  function f:SetHeight(h) self.setHeight=h end
+ function f:SetWidth(w) self.setWidth=w end
+ function f:GetNumPoints() return self.point and 1 or 0 end
+ function f:GetPoint() return unpack(self.point or {}) end
  if parent then
   if kind=="Texture" or kind=="FontString" then parent.regions=parent.regions or {}; table.insert(parent.regions,f)
   else parent.frameChildren=parent.frameChildren or {}; table.insert(parent.frameChildren,f) end
@@ -63,9 +69,12 @@ today.frameChildren=today.frameChildren or {}
 for _,key in ipairs({"TitleBg","TopBorder","TopLeftCorner","TopRightCorner","Bg","BotLeftCorner","BotRightCorner","BottomBorder","LeftBorder","RightBorder","TopTileStreaks"}) do
  today[key]=CreateFrame("Texture",nil,today)
 end
+today.TitleBg.point={"TOPLEFT",today,"TOPLEFT",2,-1}
+today.TitleText.point={"TOP",today,"TOP",-6,-4}
+today.TitleText.GetStringWidth=function() return 110 end
 F.RegisterWindow("today",today,660,560)
 button=today.codexMinimizeButton
-assert(button.point[1]=="RIGHT" and button.point[2]==today.CloseButton and button.point[3]=="LEFT","Minimize sits left of Close")
+assert(button.point[1]=="RIGHT" and button.point[2]==today and button.point[3]=="TOPRIGHT" and button.point[4]==-32 and button.point[5]==-13,"Minimize sits inside the title strip, left of Close")
 assert(not button.glyphVertical:IsShown(),"Expanded button shows a minus glyph")
 body=today.scroll
 assert(body:IsShown())
@@ -77,6 +86,9 @@ assert(button:IsShown() and today.CloseButton:IsShown(),"Title-bar controls stay
 assert(button.glyphVertical:IsShown(),"Collapsed button shows a plus (restore) glyph")
 assert(today.TitleBg:IsShown() and today.TopBorder:IsShown(),"Title bar art stays")
 assert(not today.Bg:IsShown() and not today.BottomBorder:IsShown() and not today.BotLeftCorner:IsShown(),"Body frame art hidden so it does not pile into the title bar")
+assert(not today.TopLeftCorner:IsShown() and not today.TopRightCorner:IsShown(),"33 px corner pieces hidden so no brackets dangle below the bar")
+assert(today.setWidth and today.setWidth>=260 and today.setWidth<=420,"Collapsed bar is compact, got "..tostring(today.setWidth))
+assert(today.TitleBg.point[1]=="BOTTOMRIGHT" and today.TitleBg.point[2]==today and today.TitleBg.point[4]==-2,"Title strip background stretched across the collapsed bar")
 -- Chapter switch while minimized keeps the collapsed state.
 F.OpenTales()
 local tales=ForeverCodexTalesWindow
@@ -91,6 +103,10 @@ assert(F.db.settings.minimized==true,"Minimized state persists through reload")
 button.scripts.OnClick(button)
 assert(F.db.settings.minimized==false and not today.codexMinimized)
 assert(today.setHeight==560,"Restored to the registered height")
+assert(today.setWidth==660,"Restored to the registered width")
+assert(today.TopLeftCorner:IsShown() and today.TopRightCorner:IsShown(),"Corner pieces return on restore")
+assert(today.TitleBg.point[1]=="TOPLEFT" and today.TitleBg.point[4]==2,"Title strip background returns to its native anchors")
+assert(today.TitleText.point[1]=="TOP" and today.TitleText.point[4]==-6,"Title text returns to its native centred anchor")
 assert(body:IsShown(),"Body content returns")
 assert(today.Bg:IsShown() and today.BottomBorder:IsShown())
 assert(not button.glyphVertical:IsShown())
