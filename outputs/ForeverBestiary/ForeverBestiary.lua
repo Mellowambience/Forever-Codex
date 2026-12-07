@@ -1,5 +1,5 @@
 local _, F = ...
-F.version = "0.3.20"
+F.version = "1.0.0"
 F.observed, F.seenKills, F.seenLoot, F.seenCasts = {}, {}, {}, {}
 F.cacheKeys = setmetatable({}, {__mode = "k"})
 function F.Public(v) return not issecretvalue or not issecretvalue(v) end
@@ -143,6 +143,7 @@ function F.Spell(unit,castGUID,spellID)
     spellID=F.ValidID(spellID)
     if not F.db or F.readOnly or not text(unit) or not spellID then return end
     if unit=="player" then
+        F.RecordClassCast(castGUID,spellID)
         if isSkinning(spellID) then
             local pending=F.pendingHarvest
             if pending and pending.expires>=GetTime() then F.harvest={guid=pending.guid,expires=GetTime()+12,profession="Skinning"} end
@@ -207,7 +208,7 @@ function F.Loot()
         end
         if F.RememberSource then F.RememberSource(key,t.quantity) end
         local c=F.lootContext[t.itemID]
-        if not c then F.lootContext[t.itemID]={onlyRecord=t.record,ledgerKey=key,remaining=math.max(0,t.quantity-(persistent and persistent.confirmed or 0)),expires=GetTime()+5}
+        if not c then F.lootContext[t.itemID]={onlyRecord=t.record,profession=t.harvest,ledgerKey=key,remaining=math.max(0,t.quantity-(persistent and persistent.confirmed or 0)),expires=GetTime()+5}
         else c.onlyRecord=nil end
     end
     F.Refresh()

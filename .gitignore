@@ -10,6 +10,7 @@ work/*
 !work/test_auction_regressions.py
 !work/test_prices.py
 !work/test_layout.py
+!work/test_minimize.py
 !work/test_ui_recovery.py
 !work/test_themes.py
 !work/test_tales.py
@@ -23,3 +24,6 @@ outputs/*
 !outputs/CURSEFORGE-DESCRIPTION.md
 !outputs/PUBLISHING.md
 !outputs/codex-icon-source.png
+!work/test_card_exporter.js
+!work/test_package.py
+!work/test_first_launch.py

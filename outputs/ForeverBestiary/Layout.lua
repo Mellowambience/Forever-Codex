@@ -1,5 +1,6 @@
 local _, F = ...
 local windows={}
+local createMinimizeButton, applyMinimized, hideForMinimize, placeMinimizeButton
 local nativeNames={"AuctionHouseFrame","AuctionFrame","TradeSkillFrame","CraftFrame","ProfessionsFrame","MerchantFrame","CharacterFrame","SpellBookFrame","PlayerSpellsFrame","QuestLogFrame","QuestMapFrame","WorldMapFrame","BankFrame","BankPanel","MailFrame","FriendsFrame","GossipFrame","QuestFrame","DressUpFrame","ItemRefTooltip","ContainerFrameCombinedBags"}
 local function shown(frame) return frame and F.Safe(frame.IsShown,frame)==true end
 local function overlaps(a,b) return a.x<b.x+b.w and b.x<a.x+a.w and a.y<b.y+b.h and b.y<a.y+a.h end
@@ -61,8 +62,11 @@ local function obstacles()
     return rects
 end
 function F.RegisterWindow(name,frame,width,height)
-    windows[name]={frame=frame,width=width,height=height}
+    local entry={frame=frame,width=width,height=height}
+    windows[name]=entry
     frame:SetFrameStrata("MEDIUM"); frame:SetClampedToScreen(true)
+    createMinimizeButton(frame)
+    applyMinimized(entry,F.CodexMinimized())
 end
 local function screenSize()
     local width,height=F.Safe(UIParent.GetWidth,UIParent),F.Safe(UIParent.GetHeight,UIParent)
@@ -76,7 +80,14 @@ function F.SaveWindowPosition(name)
     local rect=entry and F.FrameRect(entry.frame)
     local width,height=screenSize()
     if not rect or not width then return end
-    local position={x=rect.x+rect.w/2-width/2,y=rect.y+rect.h/2-height/2,scale=rect.w/entry.width}
+    -- Measure from the top edge with the full registered height, so a drag while
+    -- the window is collapsed to its title bar restores the same expanded spot.
+    -- The collapsed bar is narrower than the window, so use the frame's own scale.
+    local scale=F.Safe(entry.frame.GetScale,entry.frame)
+    if not F.IsNumber(scale) or scale<=0 then scale=rect.w/entry.width end
+    local centerY=rect.y+rect.h-entry.height*scale/2
+    local fullWidth=entry.width*scale
+    local position={x=rect.x+fullWidth/2-width/2,y=centerY-height/2,scale=scale}
     if name=="journal" and not F.readOnly then
         F.db.settings.position=position
     else
@@ -154,6 +165,7 @@ function F.ShowManaged(name)
     if name~="viewer" and F.RestoreJournalModel then F.RestoreJournalModel() end
     for other,entry in pairs(windows) do if other~=name then entry.frame:Hide() end end
     F.switchingWindows=nil; F.activeWindow=name; F.LayoutWindows(true)
+    applyMinimized(windows[name],F.CodexMinimized())
     return true
 end
 function F.CloseManaged(name)
@@ -184,4 +196,258 @@ function F.StartWindowLayout()
         if F.Safe(IsMouseButtonDown,"LeftButton") then return end
         F.LayoutWindows()
     end)
+end
+
+-- Minimize: collapse a managed Codex window to its native title bar and back.
+-- Uses only long-standing frame calls (SetHeight, GetChildren, GetRegions, Show/Hide)
+-- and a drawn minus/plus glyph, so no Forever-only template or atlas is required.
+local TITLE_BAR_HEIGHT=26
+local GLYPH_STROKE=2
+-- The native close button is 28 px on Forever and overhangs the top-right corner.
+local CLOSE_RESERVE=30
+local MINIMIZE_SIZE=20
+local function listOf(object,method)
+    if type(object[method])~="function" then return {} end
+    local ok,items=pcall(function() return {object[method](object)} end)
+    return ok and items or {}
+end
+local function isShown(object) return F.Safe(object.IsShown,object)~=false end
+function F.CodexMinimized()
+    local settings=F.db and F.db.settings
+    return settings~=nil and settings.minimized==true
+end
+local function windowFor(frame)
+    for _,entry in pairs(windows) do if entry.frame==frame then return entry end end
+end
+-- GetLeft/GetTop and SetPoint offsets share the moving frame's own coordinate space,
+-- so the raw values pin the top-left corner without any scale conversion.
+local function screenTopLeft(frame)
+    local left,top=F.Safe(frame.GetLeft,frame),F.Safe(frame.GetTop,frame)
+    if not (F.IsNumber(left) and F.IsNumber(top)) then return end
+    return left,top
+end
+local function pinTopLeft(frame,x,y)
+    if not x then return end
+    frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x,y)
+end
+local function keepChild(frame,child)
+    return child==frame.codexMinimizeButton or child==frame.CloseButton or child.codexTitleControl==true
+end
+-- Only the flat title-bar strip stays. The corner pieces of BasicFrameTemplate
+-- (TopLeftCorner/TopRightCorner, 33 px tall) reach about 6-7 px below a 26 px bar and
+-- look like dangling brackets, so they are hidden while collapsed too.
+local titleArt={"TitleBg","TopBorder"}
+local function keepRegion(frame,region)
+    if region==frame.TitleText then return true end
+    for _,key in ipairs(titleArt) do if region==frame[key] then return true end end
+    return false
+end
+local function watchOnShow(object,owner)
+    -- HookScript keeps any existing OnShow handler (some chapters refresh themselves there).
+    if type(object)~="table" or object.codexMinimizeOnShowHook or type(object.HookScript)~="function" then return end
+    object.codexMinimizeOnShowHook=true
+    object:HookScript("OnShow",function()
+        local entry=windowFor(owner)
+        if entry and owner.codexMinimized then hideForMinimize(entry) end
+    end)
+end
+-- Restore re-shows only the body objects that were visible when the window was first
+-- collapsed, so panels the addon itself keeps hidden (collapsed rules, empty states) stay hidden.
+hideForMinimize = function(entry)
+    if not entry then return end
+    local frame=entry.frame
+    local hidden=entry.minimizeHidden
+    if not hidden then
+        hidden={children={},regions={},known={},wasVisible={}}
+        entry.minimizeHidden=hidden
+    end
+    watchOnShow(frame,frame)
+    local function take(object,kind)
+        if not hidden.known[object] then
+            hidden.known[object]=true
+            hidden[kind][#hidden[kind]+1]=object
+            hidden.wasVisible[object]=isShown(object)
+        end
+        if isShown(object) then F.Safe(object.Hide,object) end
+        watchOnShow(object,frame)
+    end
+    for _,child in ipairs(listOf(frame,"GetChildren")) do
+        if not keepChild(frame,child) and (hidden.known[child] or isShown(child)) then take(child,"children") end
+    end
+    for _,region in ipairs(listOf(frame,"GetRegions")) do
+        if not keepRegion(frame,region) and (hidden.known[region] or isShown(region)) then take(region,"regions") end
+    end
+end
+local function restoreFromMinimize(entry)
+    local hidden=entry.minimizeHidden
+    entry.minimizeHidden=nil
+    if not hidden then return end
+    for _,kind in ipairs({"children","regions"}) do
+        for _,object in ipairs(hidden[kind]) do
+            if hidden.wasVisible[object] then F.Safe(object.Show,object) end
+        end
+    end
+end
+local function styleMinimizeButton(frame)
+    local button=frame.codexMinimizeButton
+    if not button then return end
+    local theme=F.GetCodexTheme and F.GetCodexTheme()
+    local accent=theme and theme.accent or {1,.82,.4}
+    for _,part in ipairs(button.glyphParts) do F.Safe(part.SetColorTexture,part,accent[1],accent[2],accent[3],1) end
+    if frame.codexMinimized then button.glyphVertical:Show() else button.glyphVertical:Hide() end
+    button.tooltip=frame.codexMinimized and "Restore the Codex window" or "Minimize to the title bar"
+end
+local COLLAPSED_MIN_WIDTH=260
+local COLLAPSED_MAX_WIDTH=420
+local function collapsedWidth(frame,entry)
+    local title=frame.TitleText
+    local textWidth=title and F.Safe(title.GetStringWidth,title)
+    if not F.IsNumber(textWidth) or textWidth<=0 then textWidth=140 end
+    -- Left padding, title, gap, minimize button, close button and right padding.
+    local wanted=18+textWidth+24+MINIMIZE_SIZE+CLOSE_RESERVE+8
+    wanted=math.max(COLLAPSED_MIN_WIDTH,math.min(COLLAPSED_MAX_WIDTH,wanted))
+    return math.min(entry.width,wanted)
+end
+local function rememberPoints(region)
+    if type(region)~="table" or type(region.GetNumPoints)~="function" or type(region.GetPoint)~="function" then return end
+    if region.codexSavedPoints then return end
+    local count=F.Safe(region.GetNumPoints,region)
+    if not F.IsNumber(count) or count<1 then return end
+    local points={}
+    for i=1,count do
+        local ok,point,relativeTo,relativePoint,x,y=pcall(region.GetPoint,region,i)
+        if ok and point then points[#points+1]={point,relativeTo,relativePoint,x,y} end
+    end
+    if #points>0 then region.codexSavedPoints=points end
+end
+local function restorePoints(region)
+    local points=type(region)=="table" and region.codexSavedPoints
+    if not points then return end
+    region.codexSavedPoints=nil
+    region:ClearAllPoints()
+    for _,p in ipairs(points) do region:SetPoint(p[1],p[2],p[3],p[4],p[5]) end
+end
+-- The title strip background stops 25 px short of the right edge to leave room for the
+-- close-button corner art. With the corner hidden, stretch the strip across the whole bar.
+local function stretchTitleArt(frame,collapsed)
+    for _,key in ipairs({"TitleBg"}) do
+        local region=frame[key]
+        if type(region)=="table" then
+            if collapsed then
+                rememberPoints(region)
+                if region.codexSavedPoints then
+                    region:ClearAllPoints()
+                    region:SetPoint("TOPLEFT",frame,"TOPLEFT",2,-1)
+                    region:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-2,2)
+                end
+            else
+                restorePoints(region)
+            end
+        end
+    end
+end
+local function placeTitle(frame,collapsed)
+    local title=frame.TitleText
+    if type(title)~="table" then return end
+    if collapsed then
+        rememberPoints(title)
+        if title.codexSavedPoints then
+            title:ClearAllPoints()
+            title:SetPoint("LEFT",frame,"TOPLEFT",16,-(TITLE_BAR_HEIGHT/2))
+            title:SetPoint("RIGHT",frame,"TOPRIGHT",-(CLOSE_RESERVE+MINIMIZE_SIZE+10),-(TITLE_BAR_HEIGHT/2))
+            F.Safe(title.SetJustifyH,title,"LEFT")
+        end
+    elseif title.codexSavedPoints then
+        restorePoints(title)
+        F.Safe(title.SetJustifyH,title,"CENTER")
+    end
+end
+function applyMinimized(entry,minimized)
+    local frame=entry.frame
+    if (frame.codexMinimized==true)==minimized then
+        -- Already collapsed: catch body content created or shown since the last pass.
+        if minimized then
+            hideForMinimize(entry)
+            -- Titles are often set after RegisterWindow, so size the bar again.
+            frame:SetWidth(collapsedWidth(frame,entry))
+        end
+        styleMinimizeButton(frame); return
+    end
+    local x,y=screenTopLeft(frame)
+    if minimized then
+        F.HideDropdowns()
+        watchOnShow(frame,frame)
+        hideForMinimize(entry)
+        frame.codexMinimized=true
+        frame:SetHeight(TITLE_BAR_HEIGHT)
+        frame:SetWidth(collapsedWidth(frame,entry))
+        stretchTitleArt(frame,true)
+        placeTitle(frame,true)
+    else
+        frame.codexMinimized=nil
+        frame:SetHeight(entry.height)
+        frame:SetWidth(entry.width)
+        stretchTitleArt(frame,false)
+        placeTitle(frame,false)
+        restoreFromMinimize(entry)
+    end
+    placeMinimizeButton(frame)
+    pinTopLeft(frame,x,y)
+    styleMinimizeButton(frame)
+end
+function F.ApplyCodexMinimized(name)
+    if name then
+        local entry=windows[name]; if entry then applyMinimized(entry,F.CodexMinimized()) end
+        return
+    end
+    for _,entry in pairs(windows) do applyMinimized(entry,F.CodexMinimized()) end
+end
+function F.SetCodexMinimized(value)
+    value=value==true
+    local settings=F.db and F.db.settings
+    if settings and not F.readOnly then settings.minimized=value end
+    for _,entry in pairs(windows) do applyMinimized(entry,value) end
+    return value
+end
+function F.ToggleCodexMinimized() return F.SetCodexMinimized(not F.CodexMinimized()) end
+local function glyphPart(button,width,height)
+    local part=button:CreateTexture(nil,"OVERLAY")
+    part:SetSize(width,height); part:SetPoint("CENTER")
+    return part
+end
+-- The native close button (28 px on Forever) overhangs the top-right corner at (0, 3).
+-- The minimize button sits just left of it, vertically centred on the 26 px title strip.
+function placeMinimizeButton(frame)
+    local button=frame.codexMinimizeButton
+    if not button then return end
+    button:ClearAllPoints()
+    -- RIGHT-to-LEFT lines up the centres; the close button sits 3 px above the frame top.
+    button:SetPoint("RIGHT",frame,"TOPRIGHT",-(CLOSE_RESERVE+2),-(TITLE_BAR_HEIGHT/2))
+end
+function createMinimizeButton(frame)
+    if frame.codexMinimizeButton then return end
+    local button=CreateFrame("Button",nil,frame)
+    frame.codexMinimizeButton=button
+    button:SetSize(20,20)
+    local level=F.Safe(frame.GetFrameLevel,frame)
+    if F.IsNumber(level) then button:SetFrameLevel(level+6) end
+    button.codexTitleControl=true
+    placeMinimizeButton(frame)
+    button.background=button:CreateTexture(nil,"BACKGROUND")
+    button.background:SetAllPoints(); button.background:SetColorTexture(.04,.03,.03,.55)
+    button.highlight=button:CreateTexture(nil,"HIGHLIGHT")
+    button.highlight:SetAllPoints(); button.highlight:SetColorTexture(1,1,1,.18)
+    -- Minus sign when expanded, plus sign when collapsed; drawn, not a font, so every theme renders it.
+    button.glyphHorizontal=glyphPart(button,12,GLYPH_STROKE)
+    button.glyphVertical=glyphPart(button,GLYPH_STROKE,12)
+    button.glyphParts={button.glyphHorizontal,button.glyphVertical}
+    button:SetScript("OnClick",function() F.ToggleCodexMinimized() end)
+    button:SetScript("OnEnter",function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
+        GameTooltip:SetText(self.tooltip or "Minimize to the title bar")
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    styleMinimizeButton(frame)
 end

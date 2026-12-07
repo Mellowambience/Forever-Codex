@@ -94,14 +94,16 @@ function F.PersonalLoot(message,lineID)
                     if F.IsNumber(lineID) then F.Remember(F.seenLootMessages,lineID,true) end
                     F.db.acquired[itemID]=(F.db.acquired[itemID] or 0)+quantity
                     local context=F.lootContext and F.lootContext[itemID]
+                    local profession
                     if context and context.expires>=GetTime() and context.onlyRecord and context.remaining>=quantity then
                         local l=context.onlyRecord.loot[tostring(itemID)]
                         if l then
+                            profession=context.profession
                             l.acquired=(l.acquired or 0)+quantity; context.remaining=context.remaining-quantity
                             local ledger=F.db.sourceLedger[context.ledgerKey]; if ledger then ledger.confirmed=(ledger.confirmed or 0)+quantity end
                         end
                     end
-                    if F.RecordTaleLoot then F.SupportCall("Tale loot",F.RecordTaleLoot,itemID,link,quantity) end
+                    if F.RecordTaleLoot then F.SupportCall("Tale loot",F.RecordTaleLoot,itemID,link,quantity,profession) end
                     F.Refresh(); return
                 end
             end

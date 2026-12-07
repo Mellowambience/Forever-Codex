@@ -92,20 +92,25 @@ function F.NormalizeRecord(npc,r)
     end
     return out
 end
-function F.LoadStorage()
+function F.LoadStorage(preserveBackup)
     F.readOnly=nil
     local raw=type(ForeverBestiaryDB)=="table" and ForeverBestiaryDB or {}
     local source=raw; local recovered=false
     if raw.creatures~=nil and type(raw.creatures)~="table" and type(ForeverBestiaryBackup)=="table" and type(ForeverBestiaryBackup.data)=="table" and type(ForeverBestiaryBackup.data.creatures)=="table" then source=ForeverBestiaryBackup.data; recovered=true end
     if F.IsNumber(raw.version) and raw.version>F.schema then F.readOnly=true end
-    if not F.readOnly and type(source.creatures)=="table" and (source.version~=F.schema or recovered) and not recovered then
+    if not F.readOnly and not preserveBackup and not recovered and type(source.creatures)=="table" and source.version~=F.schema then
         ForeverBestiaryBackup={created=time(),reason="Before schema "..F.schema.." migration",data=F.CopyData(raw)}
     end
     local db={version=F.schema,creatures={},settings={},trackedItems={},trackedRecipes={},recipes={},acquired={},sourceLedger={}}
     local removed=0
     for key,r in pairs(type(source.creatures)=="table" and source.creatures or {}) do local npc=id(key); if npc and type(r)=="table" then db.creatures[npc]=F.NormalizeRecord(npc,r) else removed=removed+1 end end
     local s=type(source.settings)=="table" and source.settings or {}
+    for _,key in ipairs({"ownVoiceProfile","otherVoiceProfile"}) do
+        local value=id(s[key])
+        db.settings[key]=value and value<=4 and value or 1
+    end
     db.settings.theme=F.NormalizeCodexTheme(s.theme)
+    db.settings.minimized=s.minimized==true
     db.settings.ahCut=s.ahCut==15 and 15 or 5; db.settings.notify=s.notify~=false; db.settings.group=s.group~=false; db.settings.hideMinimap=s.hideMinimap==true
     db.settings.angle=F.IsNumber(s.angle) and s.angle%360 or 220; db.settings.selected=id(s.selected)
     if type(s.position)=="table" and F.IsNumber(s.position.x) and F.IsNumber(s.position.y) then
@@ -153,8 +158,15 @@ function F.LoadStorage()
 end
 function F.RestoreBackup()
     if F.readOnly then F.Message("Update the addon before restoring a backup over newer saved data."); return end
-    if type(ForeverBestiaryBackup)~="table" or type(ForeverBestiaryBackup.data)~="table" then F.Message("No migration backup is available."); return end
-    ForeverBestiaryDB=F.CopyData(ForeverBestiaryBackup.data); F.readOnly=nil; F.LoadStorage(); F.selected=nil; F.Refresh(); F.Message("Migration backup restored. Reload to write it to disk.")
+    local backup=type(ForeverBestiaryBackup)=="table" and ForeverBestiaryBackup.data
+    if type(backup)~="table" or type(backup.creatures)~="table" then
+        F.Message("No usable journal backup. Your current discoveries were not changed."); return
+    end
+    if F.IsNumber(backup.version) and backup.version>F.schema then
+        F.Message("This backup needs a newer Forever Codex. Your journal was not changed."); return
+    end
+    ForeverBestiaryDB=F.CopyData(backup); F.LoadStorage(true); F.selected=nil; F.Refresh()
+    F.Message("Journal backup restored. Reload to write it to disk.")
 end
 function F.ClearCollection()
     if F.readOnly then return end

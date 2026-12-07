@@ -71,3 +71,70 @@ for name in ('Gothic Aether', 'Aged Parchment', 'Moonlit Silver', 'Ember and Bra
         assert (light + 0.05) / (dark + 0.05) >= 4.5, (name, foreground, background)
 
 print('PASS: theme pickers, cross-chapter updates, saved preference, unchanged draft, localized fonts, and text contrast')
+
+lua.execute("""
+local notes = {}
+local previous = F.Message
+function F.Message(s) notes[#notes+1] = s end
+function GetLocale() return "enUS" end
+
+F.SetCodexTheme("Ember and Brass")
+F.GetCodexTheme().headingFallbackNoted, F.GetCodexTheme().sealFallbackNoted = nil, nil
+
+local heading = {file="Native", size=20, flags="OUTLINE", text="Today's Page"}
+function heading:GetFont() return self.file, self.size, self.flags end
+function heading:SetFont(file, size, flags) self.file, self.size, self.flags = file, size, flags end
+function heading:GetText() return self.text end
+function heading:GetStringHeight()
+    if self.file and self.file:find("SKURRI", 1, true) then return 0 end
+    return 20
+end
+F.StyleCodexHeading(heading, F.GetCodexTheme())
+assert(heading.file:find("MORPHEUS", 1, true), "Ember must fall back from a missing SKURRI face, got "..tostring(heading.file))
+assert(heading.size == 20 and heading.flags == "OUTLINE")
+assert(notes[1] and notes[1]:find("heading font is unavailable", 1, true), "expected one fallback message")
+
+F.GetCodexTheme().headingFallbackNoted = nil
+function heading:GetStringHeight()
+    if self.file and (self.file:find("SKURRI", 1, true) or self.file:find("MORPHEUS", 1, true)) then return 0 end
+    return 20
+end
+F.StyleCodexHeading(heading, F.GetCodexTheme())
+assert(heading.file == "Native", "both display fonts missing must restore the original face")
+
+F.GetCodexTheme().sealFallbackNoted = nil
+local tex = {}
+function tex:SetTexture(path)
+    if path:find("ThemeEmber", 1, true) then return false end
+    self.texture = path
+end
+function tex:GetTexture() return self.texture end
+function tex:GetTextureFileID() return self.texture and 1 or 0 end
+function tex:SetVertexColor() end
+F.ApplyThemeSeal(tex, F.GetCodexTheme())
+assert(tex.texture and tex.texture:find("ThemeAether", 1, true), "missing Ember seal must use Gothic Aether art")
+assert(notes[#notes]:find("Theme art", 1, true))
+F.Message = previous
+""")
+print("PASS: Ember and Brass falls back to a readable font and default seal instead of bare text")
+
+from pathlib import Path
+import re
+root = Path('outputs/ForeverBestiary')
+source = "\n".join(path.read_text(encoding='utf-8') for path in root.rglob('*.lua'))
+seals = re.findall(r'\bseal\s*=\s*"([^"]+)"', (root / 'Themes.lua').read_text(encoding='utf-8'))
+assert seals, 'no theme seals declared'
+required = {f'Media/Theme{seal}.tga' for seal in seals}
+for name in re.findall(r'Interface\\\\AddOns\\\\ForeverBestiary\\\\Media\\\\([^"\\]+)', source):
+    if not Path(name).suffix:
+        name = name + '.tga'
+    required.add('Media/' + name)
+for name in re.findall(r'media\s*\.\.\s*"([^"]+)"', source):
+    if name == 'Theme':
+        continue
+    if not Path(name).suffix:
+        name = name + '.tga'
+    required.add('Media/' + name)
+missing = [rel for rel in sorted(required) if not (root / rel).is_file()]
+assert not missing, f'theme texture missing from addon source: {missing}'
+print('PASS: theme media present for', ', '.join(sorted(required)))

@@ -9,7 +9,7 @@ local function label(parent,font,text,x,y,width)
     t:SetJustifyH("LEFT"); if width then t:SetWidth(width) end; t:SetText(text or ""); return t
 end
 local function button(parent,text,x,y,width,fn)
-    local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(text); b:SetScript("OnClick",fn); return b
+    local b=F.CreateTextButton(parent); b:SetSize(width,25); b:SetPoint("TOPLEFT",x,y); b:SetText(text); b:SetScript("OnClick",fn); return b
 end
 local function bg(parent,r,g,b,a)
     local t=parent:CreateTexture(nil,"BACKGROUND"); t:SetAllPoints(); t:SetColorTexture(r,g,b,a or 1); return t
@@ -27,8 +27,9 @@ local function bookBand(parent,layer,x,y,width,height)
     return texture
 end
 local function styleBestiary(parent)
-    if parent.Inset then F.Safe(parent.Inset.Hide,parent.Inset) end
+    F.HideNativeCodexInset(parent)
     parent.themeTextures={}
+    parent.themeSeal=F.ThemeSeal(parent,44,"TOPRIGHT",-26,-69,"BACKGROUND",7)
     local function add(texture,key,alpha)
         parent.themeTextures[#parent.themeTextures+1]={texture=texture,key=key,alpha=alpha or 1}
         return texture
@@ -91,6 +92,7 @@ function F.ApplyBestiaryTheme()
         F.Safe(w.paperGrain.SetVertexColor,w.paperGrain,unpack(theme.grain))
         F.StyleCodexHeading(w.TitleText,theme)
         F.StyleCodexHeading(heading,theme,theme.ink)
+        F.ApplyThemeSeal(w.themeSeal,theme,theme.secondaryInk,.48)
         textColor(subtitle,theme.secondaryInk)
         textColor(w.summary,theme.accent)
         textColor(w.empty,theme.text)
@@ -284,6 +286,13 @@ function F.ToggleExpandedViewer()
     model.inExpanded=true; model:SetParent(expanded); model:ClearAllPoints(); model:SetPoint("TOPLEFT",20,-40); model:SetPoint("BOTTOMRIGHT",-20,100); model.zoomLabel=expanded.zoom
     F.ResizeModelCamera(model)
 end
+function F.SelectBestiaryTab(name)
+    if not tabButtons[name] then return end
+    tab = name
+    scroll:SetVerticalScroll(0)
+    F.Render()
+end
+
 function F.CreateUI()
     if w then return end
     w=CreateFrame("Frame","ForeverBestiaryWindow",UIParent,"BasicFrameTemplateWithInset")
@@ -331,18 +340,18 @@ function F.CreateUI()
     for i=1,visibleRows do
         local b=CreateFrame("Button",nil,list); b:SetSize(275,32); b:SetPoint("TOPLEFT",0,-(i-1)*34); b.tint=bg(b,.19,.121,.081)
         b.selectionEdge=bookBand(b,1,0,0,2,32)
-        b.title=label(b,"GameFontNormalSmall","",8,-3,255); b.info=label(b,"GameFontHighlightSmall","",8,-17,255)
+        b.title=F.SingleLineText(label(b,"GameFontNormalSmall","",8,-3,255)); b.info=F.SingleLineText(label(b,"GameFontHighlightSmall","",8,-17,255))
         b:SetScript("OnClick",function(self) F.selected=self.record.id; F.db.settings.selected=F.selected; scroll:SetVerticalScroll(0); F.Render() end)
         b:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(self.record.name); GameTooltip:AddLine(self.record.kind or "Unknown type",1,1,1); GameTooltip:Show() end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end); rows[i]=b
     end
     w.empty=label(list,"GameFontHighlight","",12,-20,250)
     w.count=label(w,"GameFontDisableSmall","",20,-journalHeight+78,275)
-    button(w,"My professions",18,-journalHeight+107,130,function() F.OpenProfessions() end)
-    button(w,"Gold planner",155,-journalHeight+107,132,function() F.OpenGoldPlanner() end)
+    button(w,"My Professions",18,-journalHeight+107,130,function() F.OpenProfessions() end)
+    button(w,"Gold Planner",155,-journalHeight+107,132,function() F.OpenGoldPlanner() end)
     button(w,"Clear filters",18,-journalHeight+50,130,function() filters.kind="All types"; filters.status="All research"; filters.zone="All zones"; filters.sort="Name A-Z"; filters.profession="All professions"; filters.offset=0; F.kindButton:SetChoice(filters.kind); F.statusButton:SetChoice(filters.status); F.zoneButton:SetChoice(filters.zone); F.sortButton:SetChoice(filters.sort); F.professionButton:SetChoice(filters.profession); F.minLevelBox:SetText(""); F.maxLevelBox:SetText(""); search:SetText(""); F.Render() end)
     button(w,"Preview target",155,-journalHeight+50,132,function() F.PreviewTarget() end)
-    heading=label(w,"GameFontNormalHuge","",315,-68,590)
+    heading=F.SingleLineText(label(w,"GameFontNormalHuge","",315,-68,542))
     subtitle=label(w,"GameFontHighlightSmall","",317,-100,470)
     local stage=CreateFrame("Frame",nil,w); stage:SetSize(590,200); stage:SetPoint("TOPLEFT",315,-125)
     stage.themeBackground=bg(stage,.105,.073,.055)
@@ -366,13 +375,13 @@ function F.CreateUI()
         self.dragX,self.dragY=x,y
     end)
     model:SetScript("OnMouseWheel",function(self,delta) F.ZoomModel(self,delta) end)
-    modelStatus=label(w,"GameFontDisableSmall","",320,-330,350)
-    button(w,"-",680,-326,30,function() F.ZoomModel(model,-1) end)
-    button(w,"+",716,-326,30,function() F.ZoomModel(model,1) end)
-    button(w,"Fit",752,-326,55,function() F.FitModel(model) end)
-    model.zoomLabel=label(w,"GameFontNormalSmall","100%",819,-333,80)
+    modelStatus=label(w,"GameFontDisableSmall","",320,-330,320)
+    button(w,"-",650,-326,30,function() F.ZoomModel(model,-1) end)
+    button(w,"+",684,-326,30,function() F.ZoomModel(model,1) end)
+    button(w,"Fit",718,-326,51,function() F.FitModel(model) end)
+    model.zoomLabel=label(w,"GameFontNormalSmall","100%",776,-333,44)
     smallZoomLabel=model.zoomLabel
-    button(w,"Expand",810,-96,95,function() F.ToggleExpandedViewer() end)
+    w.expandButton=button(w,"Expand",824,-326,81,function() F.ToggleExpandedViewer() end)
     local tabs={"Overview","Abilities","Loot","Professions","Crafting","Research","Notes"}
     for i,name in ipairs(tabs) do local n=name; tabButtons[n]=button(w,n,315+(i-1)*84,-352,80,function() tab=n; scroll:SetVerticalScroll(0); F.HideDropdowns(); F.Render() end) end
     scroll=CreateFrame("ScrollFrame",nil,w,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",318,-389); scroll:SetPoint("BOTTOMRIGHT",-35,130); F.AddScrollCue(scroll)
