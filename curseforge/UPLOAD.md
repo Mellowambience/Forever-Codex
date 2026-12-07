@@ -6,8 +6,8 @@ Do not upload, publish, edit the live page, merge, or tag until Amara says go.
 
 - Rebuild with `python work/package_release.py` from the repository root.
 - Output path: `outputs/ForeverCodex-1.0.0.zip` (gitignored; not committed).
-- SHA-256: `2e1a13fadc94d82af077d55a071da0407407631f5c13b819b4d109827b06329c`
-- 43 files, one top-level folder `ForeverBestiary/` (folder name equals the .toc name), 172,491 bytes.
+- SHA-256: `496af23c00d8e7357d3671b3b025a012305acb30fab79723a5959ae3ec28941b`
+- 45 files, one top-level folder `ForeverBestiary/` (folder name equals the .toc name), 176,600 bytes.
 - Rebuilt on December 6, 2026 at 5:38 p.m. Eastern; hash matches the December 4 package.
 - Verify any downloaded copy with `python work/package_release.py --verify <zip>`.
 - Do not pack with PowerShell `Compress-Archive` (it can write backslash paths).

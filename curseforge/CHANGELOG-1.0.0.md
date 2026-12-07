@@ -11,5 +11,9 @@ Feature freeze of the Codex you have been playing since 0.3.36, with clearer car
 - If a theme font or seal cannot load, fall back to readable default art and font so the page is never bare text. Ember and Brass now tries MORPHEUS when SKURRI is missing.
 - Added a minimize button in the title bar, left of Close, on every Codex window. It collapses the window to its title bar; click it again to restore. The collapsed state is remembered between sessions and shared by all Codex windows.
 - Collapsed windows now shrink to a compact title bar (about 260-420 px, sized to the title), the corner pieces no longer dangle below it, and the minimize button sits inside the title bar next to Close.
+- Every chapter has a "< Today" button at the left of its title bar; Today's Page has "Settings" there.
+- New Settings chapter: window scale (80-130%), background opacity (40-100%), theme, minimap button and discovery messages.
+- Keybinding: Options > Keybindings > AddOns > "Open or close Forever Codex". /fbc toggle and /fbc settings also work.
+- One button height and a shared spacing and type scale across windows; list rows highlight on hover and dim when pressed; empty pickers say "Nothing recorded yet".
 
 Built for World of Warcraft Forever 1.60.1 / Interface 16001.
