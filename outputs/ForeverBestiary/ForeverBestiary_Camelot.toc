@@ -37,5 +37,6 @@ SalesLedger.lua
 ClassChapter.lua
 Companions.lua
 PlayerVoices.lua
+Settings.lua
 Events.lua
 

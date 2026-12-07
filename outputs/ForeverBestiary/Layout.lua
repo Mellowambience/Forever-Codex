@@ -1,6 +1,25 @@
 local _, F = ...
 local windows={}
 local createMinimizeButton, applyMinimized, hideForMinimize, placeMinimizeButton
+local createTitleNav, applyBackgroundOpacity
+-- Player display settings: bounds, step and default. Values outside are clamped on load.
+local settingRules={
+    uiScale={min=.8,max=1.3,step=.05,default=1},
+    bgOpacity={min=.4,max=1,step=.05,default=1},
+}
+F.SettingRules=settingRules
+function F.NormalizeSetting(key,value)
+    local rule=settingRules[key]
+    if not rule then return end
+    if not F.IsNumber(value) then return rule.default end
+    value=math.max(rule.min,math.min(rule.max,value))
+    return tonumber(string.format("%.2f",math.floor(value/rule.step+.5)*rule.step))
+end
+function F.GetSetting(key)
+    local settings=F.db and F.db.settings
+    return F.NormalizeSetting(key,settings and settings[key])
+end
+local function userScale() return F.GetSetting("uiScale") or 1 end
 local nativeNames={"AuctionHouseFrame","AuctionFrame","TradeSkillFrame","CraftFrame","ProfessionsFrame","MerchantFrame","CharacterFrame","SpellBookFrame","PlayerSpellsFrame","QuestLogFrame","QuestMapFrame","WorldMapFrame","BankFrame","BankPanel","MailFrame","FriendsFrame","GossipFrame","QuestFrame","DressUpFrame","ItemRefTooltip","ContainerFrameCombinedBags"}
 local function shown(frame) return frame and F.Safe(frame.IsShown,frame)==true end
 local function overlaps(a,b) return a.x<b.x+b.w and b.x<a.x+a.w and a.y<b.y+b.h and b.y<a.y+a.h end
@@ -66,6 +85,7 @@ function F.RegisterWindow(name,frame,width,height)
     windows[name]=entry
     frame:SetFrameStrata("MEDIUM"); frame:SetClampedToScreen(true)
     createMinimizeButton(frame)
+    createTitleNav(name,frame)
     applyMinimized(entry,F.CodexMinimized())
 end
 local function screenSize()
@@ -83,10 +103,12 @@ function F.SaveWindowPosition(name)
     -- Measure from the top edge with the full registered height, so a drag while
     -- the window is collapsed to its title bar restores the same expanded spot.
     -- The collapsed bar is narrower than the window, so use the frame's own scale.
-    local scale=F.Safe(entry.frame.GetScale,entry.frame)
-    if not F.IsNumber(scale) or scale<=0 then scale=rect.w/entry.width end
-    local centerY=rect.y+rect.h-entry.height*scale/2
-    local fullWidth=entry.width*scale
+    local frameScale=F.Safe(entry.frame.GetScale,entry.frame)
+    if not F.IsNumber(frameScale) or frameScale<=0 then frameScale=rect.w/entry.width end
+    -- Store the fit scale without the player's window-scale setting, which is applied on top.
+    local scale=frameScale/userScale()
+    local centerY=rect.y+rect.h-entry.height*frameScale/2
+    local fullWidth=entry.width*frameScale
     local position={x=rect.x+fullWidth/2-width/2,y=centerY-height/2,scale=scale}
     if name=="journal" and not F.readOnly then
         F.db.settings.position=position
@@ -94,7 +116,7 @@ function F.SaveWindowPosition(name)
         entry.manualPosition=position
     end
     -- Keep the native drag result and skip docking at the next layout tick.
-    if F.activeWindow==name then F.layoutSignature=manualSignature(name,width,height) end
+    if F.activeWindow==name then F.layoutSignature=manualSignature(name,width,height)..":"..userScale() end
 end
 function F.ResetWindowPosition(name)
     local entry=windows[name]
@@ -128,10 +150,10 @@ function F.LayoutWindows(force)
     end
     local occupied,signature
     if position then
-        signature=manualSignature(F.activeWindow,width,height)
+        signature=manualSignature(F.activeWindow,width,height)..":"..userScale()
     else
         occupied=obstacles()
-        signature=F.activeWindow..":"..width..":"..height
+        signature=F.activeWindow..":"..width..":"..height..":"..userScale()
         for _,r in ipairs(occupied) do signature=signature..string.format(":%.1f,%.1f,%.1f,%.1f",r.x,r.y,r.w,r.h) end
     end
     if not force and F.layoutSignature==signature then return end
@@ -141,12 +163,16 @@ function F.LayoutWindows(force)
         local ah=F.FrameRect(AuctionHouseFrame) or F.FrameRect(AuctionFrame)
         if ah then preferred={x=ah.x+ah.w+12+entry.width/2,y=ah.y+ah.h-entry.height/2} end
     end
-    local plan=position and planManualWindow(width,height,entry,position)
-        or F.PlanWindow(width,height,entry.width,entry.height,occupied,preferred)
+    -- Plan with the player's window scale applied, then fold it into the frame scale.
+    local us=userScale()
+    local sized={width=entry.width*us,height=entry.height*us}
+    local plan=position and planManualWindow(width,height,sized,position)
+        or F.PlanWindow(width,height,sized.width,sized.height,occupied,preferred)
     F.switchingWindows=true
     if plan then
-        entry.frame:SetScale(plan.scale); entry.frame:ClearAllPoints()
-        entry.frame:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",plan.x/plan.scale,plan.y/plan.scale+entry.height)
+        local frameScale=plan.scale*us
+        entry.frame:SetScale(frameScale); entry.frame:ClearAllPoints()
+        entry.frame:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",plan.x/frameScale,plan.y/frameScale+entry.height)
         entry.frame:Show(); entry.suspended=nil
     else
         F.layoutSuspending=true; entry.frame:Hide(); F.layoutSuspending=nil
@@ -166,6 +192,7 @@ function F.ShowManaged(name)
     for other,entry in pairs(windows) do if other~=name then entry.frame:Hide() end end
     F.switchingWindows=nil; F.activeWindow=name; F.LayoutWindows(true)
     applyMinimized(windows[name],F.CodexMinimized())
+    applyBackgroundOpacity(windows[name])
     return true
 end
 function F.CloseManaged(name)
@@ -401,6 +428,7 @@ function F.ApplyCodexMinimized(name)
         return
     end
     for _,entry in pairs(windows) do applyMinimized(entry,F.CodexMinimized()) end
+    if F.RefreshTitleNav then F.RefreshTitleNav() end
 end
 function F.SetCodexMinimized(value)
     value=value==true
@@ -450,4 +478,72 @@ function createMinimizeButton(frame)
     end)
     button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     styleMinimizeButton(frame)
+end
+
+-- Background opacity: scale the alpha of page art (BACKGROUND-layer textures) on the
+-- window and its content frames. Text, buttons and the title strip keep full alpha.
+local function fadeBackgrounds(object,opacity,depth)
+    for _,region in ipairs(listOf(object,"GetRegions")) do
+        local layer=F.Safe(region.GetDrawLayer,region)
+        if layer=="BACKGROUND" and type(region.SetAlpha)=="function" then
+            if region.codexBaseAlpha==nil then
+                local alpha=F.Safe(region.GetAlpha,region)
+                region.codexBaseAlpha=F.IsNumber(alpha) and alpha or 1
+            end
+            F.Safe(region.SetAlpha,region,region.codexBaseAlpha*opacity)
+        end
+    end
+    if depth>=3 then return end
+    for _,child in ipairs(listOf(object,"GetChildren")) do
+        if not child.codexTitleControl then fadeBackgrounds(child,opacity,depth+1) end
+    end
+end
+function applyBackgroundOpacity(entry)
+    if not entry then return end
+    fadeBackgrounds(entry.frame,F.GetSetting("bgOpacity") or 1,0)
+end
+function F.ApplyDisplaySettings()
+    for _,entry in pairs(windows) do applyBackgroundOpacity(entry) end
+    if F.activeWindow then F.LayoutWindows(true) end
+end
+
+-- Consistent chapter navigation: the same small button at the left of every title strip.
+-- Chapters get "Today" (back to the hub); Today's Page gets "Settings".
+local NAV_WIDTH,NAV_HEIGHT=64,18
+local function styleNav(button)
+    local theme=F.GetCodexTheme and F.GetCodexTheme()
+    local accent=theme and theme.accent or {1,.82,.4}
+    F.Safe(button.label.SetTextColor,button.label,accent[1],accent[2],accent[3])
+end
+function createTitleNav(name,frame)
+    if frame.codexNavButton or name=="viewer" then return end
+    local home=name~="today"
+    local button=CreateFrame("Button",nil,frame)
+    frame.codexNavButton=button
+    button:SetSize(NAV_WIDTH,NAV_HEIGHT)
+    button:SetPoint("LEFT",frame,"TOPLEFT",8,-(TITLE_BAR_HEIGHT/2))
+    local level=F.Safe(frame.GetFrameLevel,frame)
+    if F.IsNumber(level) then button:SetFrameLevel(level+6) end
+    button.background=button:CreateTexture(nil,"ARTWORK")
+    button.background:SetAllPoints(); button.background:SetColorTexture(.04,.03,.03,.55)
+    F.AddRowFeedback(button)
+    button.label=button:CreateFontString(nil,"OVERLAY",F.UI.font.label)
+    button.label:SetPoint("CENTER")
+    button.label:SetText(home and "< Today" or "Settings")
+    button.codexTarget=home and "today" or "settings"
+    button.tooltip=home and "Back to Today's Page" or "Window scale and background opacity"
+    button:SetScript("OnClick",function()
+        if home then F.OpenToday() elseif F.OpenSettings then F.OpenSettings() end
+    end)
+    button:SetScript("OnEnter",function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self,"ANCHOR_BOTTOM"); GameTooltip:SetText(self.tooltip); GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    styleNav(button)
+end
+function F.RefreshTitleNav()
+    for _,entry in pairs(windows) do
+        if entry.frame.codexNavButton then styleNav(entry.frame.codexNavButton) end
+    end
 end

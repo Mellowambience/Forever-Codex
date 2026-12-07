@@ -196,7 +196,9 @@ function F.Dropdown(parent,initial,x,y,width,provider,onChange)
             end)
             p:SetScript("OnMouseWheel",function(_,delta) p.offset=math.max(0,math.min(math.max(0,#p.options-10),p.offset-delta)); p:Draw() end)
             function p:Draw()
-                self.cue:SetShown(#self.options>10)
+                -- Fresh characters have nothing to choose yet; say so instead of an empty box.
+                self.cue:SetShown(#self.options>10 or #self.options==0)
+                if #self.options==0 then self.cue:SetText("Nothing recorded yet") end
                 if #self.options>10 then
                     self.cue:SetText(("%d–%d of %d · Scroll to browse"):format(self.offset+1,self.offset+10,#self.options))
                 end
@@ -215,7 +217,7 @@ function F.Dropdown(parent,initial,x,y,width,provider,onChange)
             end
             self.popup=p
         end
-        local p=self.popup; p.owner=self; p.options=provider(); p.offset=0; p:ClearAllPoints(); p:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-2); p:SetHeight(math.min(10,#p.options)*26+(#p.options>10 and 25 or 8)); p:Draw(); p:Show(); F.activeDropdown=p
+        local p=self.popup; p.owner=self; p.options=provider(); p.offset=0; p:ClearAllPoints(); p:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-2); p:SetHeight(#p.options==0 and 30 or math.min(10,#p.options)*26+(#p.options>10 and 25 or 8)); p:Draw(); p:Show(); F.activeDropdown=p
     end)
     return b
 end

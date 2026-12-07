@@ -111,6 +111,8 @@ function F.LoadStorage(preserveBackup)
     end
     db.settings.theme=F.NormalizeCodexTheme(s.theme)
     db.settings.minimized=s.minimized==true
+    db.settings.uiScale=F.NormalizeSetting("uiScale",s.uiScale)
+    db.settings.bgOpacity=F.NormalizeSetting("bgOpacity",s.bgOpacity)
     db.settings.ahCut=s.ahCut==15 and 15 or 5; db.settings.notify=s.notify~=false; db.settings.group=s.group~=false; db.settings.hideMinimap=s.hideMinimap==true
     db.settings.angle=F.IsNumber(s.angle) and s.angle%360 or 220; db.settings.selected=id(s.selected)
     if type(s.position)=="table" and F.IsNumber(s.position.x) and F.IsNumber(s.position.y) then
