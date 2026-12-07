@@ -75,6 +75,8 @@ assert(math.abs(cover.alpha-.5)<1e-6,"background opacity fades page art, got "..
 local text=atlas.summary or atlas.heading
 assert(text.alpha==1,"text keeps full alpha")
 assert(atlas.codexNavButton.alpha==1 and atlas.codexMinimizeButton.alpha==1,"title-bar controls keep full alpha")
+local strip=atlas.CreateTexture(atlas,"BACKGROUND"); atlas.TitleBg=strip; F.SetSetting("bgOpacity",.45)
+assert(strip.alpha==1,"title strip stays solid")
 F.SetSetting("bgOpacity",1); assert(math.abs(cover.alpha-1)<1e-6,"opacity restores")
 -- Nav hides with the body when minimized and returns on restore.
 F.SetCodexMinimized(true); assert(not atlas.codexNavButton:IsShown(),"nav hidden in the collapsed bar")

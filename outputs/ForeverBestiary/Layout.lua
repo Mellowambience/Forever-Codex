@@ -485,7 +485,8 @@ end
 local function fadeBackgrounds(object,opacity,depth)
     for _,region in ipairs(listOf(object,"GetRegions")) do
         local layer=F.Safe(region.GetDrawLayer,region)
-        if layer=="BACKGROUND" and type(region.SetAlpha)=="function" then
+        -- The native title strip stays solid so the collapsed bar and window title read clearly.
+        if layer=="BACKGROUND" and region~=object.TitleBg and type(region.SetAlpha)=="function" then
             if region.codexBaseAlpha==nil then
                 local alpha=F.Safe(region.GetAlpha,region)
                 region.codexBaseAlpha=F.IsNumber(alpha) and alpha or 1
