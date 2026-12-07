@@ -117,6 +117,7 @@ function F.RefreshCodexTheme()
     if F.RefreshToday then F.SupportCall("Today's Page theme", F.RefreshToday) end
     if F.ApplyBestiaryTheme then F.SupportCall("Bestiary theme", F.ApplyBestiaryTheme) end
     if F.ApplyTalesTheme then F.SupportCall("Campfire Tales theme", F.ApplyTalesTheme) end
+    if F.ApplyCodexMinimized then F.SupportCall("Minimize button theme", F.ApplyCodexMinimized) end
 end
 
 function F.SetCodexTheme(name)

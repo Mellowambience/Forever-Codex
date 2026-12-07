@@ -110,6 +110,7 @@ function F.LoadStorage(preserveBackup)
         db.settings[key]=value and value<=4 and value or 1
     end
     db.settings.theme=F.NormalizeCodexTheme(s.theme)
+    db.settings.minimized=s.minimized==true
     db.settings.ahCut=s.ahCut==15 and 15 or 5; db.settings.notify=s.notify~=false; db.settings.group=s.group~=false; db.settings.hideMinimap=s.hideMinimap==true
     db.settings.angle=F.IsNumber(s.angle) and s.angle%360 or 220; db.settings.selected=id(s.selected)
     if type(s.position)=="table" and F.IsNumber(s.position.x) and F.IsNumber(s.position.y) then

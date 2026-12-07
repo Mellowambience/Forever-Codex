@@ -220,7 +220,7 @@ function F.OpenToday()
             local b=button(w,chapter[1],120,function() action() end); b:SetPoint("TOPLEFT",22+(i-1)*123,-520)
         end
         local grip=CreateFrame("Frame",nil,w)
-        grip:SetPoint("TOPLEFT",8,-3); grip:SetPoint("TOPRIGHT",-30,-3); grip:SetHeight(24)
+        grip:SetPoint("TOPLEFT",8,-3); grip:SetPoint("TOPRIGHT",-56,-3); grip:SetHeight(24); grip.codexTitleControl=true
         grip:EnableMouse(true); grip:RegisterForDrag("LeftButton"); w:SetMovable(true)
         grip:SetScript("OnDragStart",function() if not F.Safe(InCombatLockdown) then w.dragging=true; w:StartMoving() end end)
         local function stop()
