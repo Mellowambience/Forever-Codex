@@ -15,7 +15,7 @@ ROOT = Path('outputs/ForeverBestiary')
 ADDON = 'ForeverBestiary'
 INTERFACE = '16001'
 PROJECT_ID = '1787762'
-ALLOWED = {'.lua', '.toc', '.md', '.txt', '.html', '.tga'}
+ALLOWED = {'.lua', '.toc', '.md', '.txt', '.html', '.tga', '.xml'}
 FORBIDDEN = re.compile(r'(^|/)(\.|__pycache__|test_|check_|package_)|\.(bak|zip|py|js|json|log|png|psd|exe|orig|rej|tmp)$|WTF|SavedVariables', re.I)
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)
 

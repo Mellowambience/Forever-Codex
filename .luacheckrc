@@ -7,6 +7,7 @@ globals = {
   "ForeverCodexTales", "ForeverCodexClass",
   "SLASH_FOREVERBESTIARY1", "SLASH_FOREVERBESTIARY2", "SLASH_FOREVERBESTIARY3",
   "SlashCmdList", "StaticPopupDialogs", "UISpecialFrames",
+  "BINDING_HEADER_FOREVERCODEX", "BINDING_NAME_FOREVERCODEX_TOGGLE", "ForeverCodex_ToggleBinding",
 }
 -- Client API and optional companion addons (read only).
 read_globals = {

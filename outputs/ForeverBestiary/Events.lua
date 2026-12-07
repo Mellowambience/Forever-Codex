@@ -24,6 +24,12 @@ function F.Toggle()
     if F.Safe(InCombatLockdown) then F.CloseForCombat(); return end
     if F.activeWindow then F.CloseManaged(F.activeWindow) else F.OpenToday() end
 end
+-- Key Bindings > AddOns > Forever Codex. The client loads Bindings.xml from the addon folder.
+BINDING_HEADER_FOREVERCODEX="Forever Codex"
+BINDING_NAME_FOREVERCODEX_TOGGLE="Open or close Forever Codex"
+function ForeverCodex_ToggleBinding()
+    F.SupportCall("Keybinding",F.Toggle)
+end
 events:RegisterEvent("ADDON_LOADED")
 local function handleEvent(event,...)
     if event=="ADDON_LOADED" then
@@ -109,6 +115,8 @@ local function commandHandler(command)
     if command=="report" then F.OpenSupportReport(); return end
     if command=="safe" then F.ToggleSafeMode(); return end
     if not F.db then return end
+    if command=="toggle" then F.Toggle(); return end
+    if command=="settings" or command=="options" then F.OpenSettings(); return end
     if command=="minimap" then F.db.settings.hideMinimap=not F.db.settings.hideMinimap; F.UpdateMinimap(); F.Message(F.db.settings.hideMinimap and "Minimap button hidden. /fbc minimap restores it." or "Minimap button shown.")
     elseif command=="notify" then F.db.settings.notify=not F.db.settings.notify; F.Message("Discovery notifications "..(F.db.settings.notify and "on" or "off"))
     elseif command=="group" then F.db.settings.group=not F.db.settings.group; F.Message("Kill credit: "..(F.db.settings.group and "you and your group" or "you and your pet"))
@@ -125,7 +133,7 @@ local function commandHandler(command)
     elseif command=="target" then
         if F.Safe(InCombatLockdown) then F.Message("Preview the creature after combat."); return end
         F.CreateUI(); F.ShowManaged("journal"); F.Render(); F.PreviewTarget()
-    elseif command=="help" then F.Message("/fbc opens the codex. Commands: today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
+    elseif command=="help" then F.Message("/fbc opens the codex. Commands: toggle, settings, today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
     elseif command=="resetpos" then F.ResetWindowPosition("journal")
     else F.Toggle() end
 end
