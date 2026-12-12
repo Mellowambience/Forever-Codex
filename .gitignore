@@ -12,6 +12,7 @@ work/*
 !work/test_layout.py
 !work/test_minimize.py
 !work/test_ui.py
+!work/test_ui2.py
 !work/test_ui_recovery.py
 !work/test_themes.py
 !work/test_tales.py
