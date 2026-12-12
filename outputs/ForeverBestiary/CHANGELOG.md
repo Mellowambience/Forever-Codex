@@ -11,6 +11,11 @@
 - New Settings chapter: window scale (80-130%), background opacity (40-100%), theme, minimap button and discovery messages.
 - Keybinding: Options > Keybindings > AddOns > "Open or close Forever Codex". /fbc toggle and /fbc settings also work.
 - One button height and a shared spacing and type scale across windows; list rows highlight on hover and dim when pressed; empty pickers say "Nothing recorded yet".
+- Today's Page header is reorganised: title and theme picker share a line, then one context line, then Open Bestiary, Campfire Tales and Write my tale; Player Voices is now a chapter button on the bottom row, and each chapter button has a tooltip.
+- Bestiary and Atlas show a range such as "21-40 of 312" when a list scrolls; Atlas no longer says to scroll when everything fits.
+- Tooltips on Atlas rows, saved-story rows (full title, date, zones) and Tales and Atlas buttons.
+- Sales Ledger, Class Chapter, Companions, Player Voices and Settings now follow all four themes.
+- Auction seller: Post next greys out and its tooltip says why (Auction House closed, in combat, price lookup running, request pending).
 
 # 1.0.0-rc.2
 
