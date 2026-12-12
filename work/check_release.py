@@ -1,6 +1,6 @@
 from pathlib import Path
 import shutil, subprocess, sys
-checks = ['release','today','gold_prices','tooltips_search','auction_regressions','prices','layout','ui_recovery','themes','tales','roadmap','support','seller','first_launch','minimize','ui','package']
+checks = ['release','today','gold_prices','tooltips_search','auction_regressions','prices','layout','ui_recovery','themes','tales','roadmap','support','seller','first_launch','minimize','ui','ui2','package']
 for check in checks:
     subprocess.run([sys.executable, f'work/test_{check}.py'], check=True)
 chrome = shutil.which('google-chrome') or shutil.which('chromium') or shutil.which('chromium-browser')

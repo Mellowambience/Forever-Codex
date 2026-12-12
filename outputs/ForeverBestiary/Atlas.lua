@@ -129,8 +129,7 @@ local function render(reset)
     local empty = query ~= "" and "No matches in this zone."
         or (mode=="spots" and "No recorded spots here yet."
             or (mode=="stories" and "No saved stories for this zone." or "No creatures recorded here yet."))
-    w.range:SetText(#rows == 0 and empty
-        or string.format("%d–%d of %d  |  Scroll to browse", w.offset + 1, math.min(w.offset + #w.rows, #rows), #rows))
+    w.range:SetText(#rows == 0 and empty or F.RangeText(w.offset, #w.rows, #rows, "entries","entry"))
     local lines = page and page.activity or {}
     w.detailHeading:SetText(mode=="spots" and "Where you were (last 24 hours)" or "Recent activity in this zone")
     if mode=="spots" then

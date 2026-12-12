@@ -38,6 +38,15 @@ function F.Button(parent,value,x,y,width,action)
     if action then control:SetScript("OnClick",action) end
     return control
 end
+-- Range cue for any paged list: "21–40 of 312  |  Scroll to browse", or "14 matches" when it all fits.
+function F.RangeText(offset,visible,total,noun,singular)
+    noun=noun or "matches"
+    if not F.IsNumber(total) or total<=0 then return "0 "..noun end
+    if not F.IsNumber(visible) or visible<=0 or total<=visible then return total.." "..((total==1 and singular) or noun) end
+    offset=math.max(0,math.min(offset or 0,total-visible))
+    return string.format("%d–%d of %d  |  Scroll to browse",offset+1,math.min(offset+visible,total),total)
+end
+
 -- Tooltips. One hook per frame; the text may be a string or a function returning a string.
 -- A disabled control can carry a reason, so players learn why it does nothing.
 local function showTip(self)

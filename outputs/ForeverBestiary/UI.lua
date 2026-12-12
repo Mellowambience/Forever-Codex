@@ -177,8 +177,7 @@ function F.Render()
             applyRowTheme(b,theme)
         end
     end
-    w.count:SetText(#matches>#rows and ("%d–%d of %d · Scroll to browse"):format(filters.offset+1,filters.offset+#rows,#matches)
-        or (#matches.." matches"))
+    w.count:SetText(F.RangeText(filters.offset,#rows,#matches,"matches","match"))
     w.empty:SetShown(#matches==0)
     w.empty:SetText(total==0 and "An unwritten journal\n\nDefeat a creature to discover its entry.\n\nTargeting and model previews alone do not add discoveries." or "No matches.\n\nClear search or change the filters.")
     for name,b in pairs(tabButtons) do if name==tab then b:Disable() else b:Enable() end end
@@ -346,7 +345,7 @@ function F.CreateUI()
         b:SetScript("OnLeave",function() GameTooltip:Hide() end); rows[i]=b
     end
     w.empty=label(list,"GameFontHighlight","",12,-20,250)
-    w.count=label(w,"GameFontDisableSmall","",20,-journalHeight+78,275)
+    w.count=label(w,F.UI.font.small,"",20,-journalHeight+78,275)
     button(w,"My Professions",18,-journalHeight+107,130,function() F.OpenProfessions() end)
     button(w,"Gold Planner",155,-journalHeight+107,132,function() F.OpenGoldPlanner() end)
     button(w,"Clear filters",18,-journalHeight+50,130,function() filters.kind="All types"; filters.status="All research"; filters.zone="All zones"; filters.sort="Name A-Z"; filters.profession="All professions"; filters.offset=0; F.kindButton:SetChoice(filters.kind); F.statusButton:SetChoice(filters.status); F.zoneButton:SetChoice(filters.zone); F.sortButton:SetChoice(filters.sort); F.professionButton:SetChoice(filters.profession); F.minLevelBox:SetText(""); F.maxLevelBox:SetText(""); search:SetText(""); F.Render() end)
