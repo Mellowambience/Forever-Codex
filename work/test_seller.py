@@ -18,7 +18,10 @@ local s=F.db.settings.seller; s.keep={}; s.protectRecipes=true; s.stack=5
 F.LoadPrices(); F.RememberPrice(2318,1000)
 F.OpenSeller(); assert(F.sellWindow:IsShown()); assert(#F.sellWindow.queue==1 and not F.sellWindow.queue[1].reason)
 F.PostNextSale(); assert(calls==0,"Never post away from AH")
-F.auctionOpen=true; F.RefreshSeller(); F.PostNextSale()
+assert(F.sellWindow.post.enabled==false and F.sellWindow.postReason=="Open the Auction House to post.","Post is disabled with a reason away from the AH")
+assert(F.sellWindow.post.codexDisabledReason==F.sellWindow.postReason,"reason is attached to the button tooltip")
+F.auctionOpen=true; F.RefreshSeller(); assert(F.sellWindow.post.enabled==true and F.sellWindow.postReason==nil and F.sellWindow.post.codexDisabledReason==nil,"Post enables at the AH and clears the reason")
+F.PostNextSale()
 assert(calls==1 and args[2]==2 and args[3]==5 and args[4]==1000)
 F.PostNextSale(); assert(calls==1,"No duplicate while pending")
 F.SellerEvent("AUCTION_HOUSE_AUCTION_CREATED"); assert(not F.salePending)
@@ -53,6 +56,9 @@ F.SellerEvent("AUCTION_HOUSE_CLOSED"); assert(not F.salePending and not F.auctio
 s.keep[2318]=true; s.duration=3; s.stack=20; s.maxDeposit=1000; F.LoadStorage()
 assert(F.db.settings.seller.keep[2318] and F.db.settings.seller.duration==3 and F.db.settings.seller.stack==20 and F.db.settings.seller.maxDeposit==1000)
 F.readOnly=true; F.auctionOpen=true; local before=calls; F.PostNextSale(); assert(calls==before)
+F.UpdateSaleButton(); assert(F.sellWindow.post.enabled==false and string.find(F.sellWindow.postReason,"newer",1,true),"read-only data explains why posting is off")
+F.readOnly=nil; F.salePending={started=GetTime()}; F.UpdateSaleButton(); assert(F.sellWindow.post.enabled==false and string.find(F.sellWindow.postReason,"Waiting",1,true),"pending request explains the wait")
+F.salePending=nil; F.priceSearch={}; F.UpdateSaleButton(); assert(F.sellWindow.post.enabled==false and string.find(F.sellWindow.postReason,"Finding prices",1,true)); F.priceSearch=nil
 ''')
 print('PASS: seller UI, post arguments, stack/fees/deposit rules, all item protections, no duplicate posts, native confirmation/error handling, close cancellation, settings persistence and read-only guard')
 

@@ -190,7 +190,14 @@ function F.UpdateSaleButton()
     local b=F.sellWindow.post; local pending=F.salePending
     local needPrices=F.SaleSearchTargets and #F.SaleSearchTargets(F.sellWindow.queue or {})>0 and (F.sellWindow.ready or 0)==0
     b:SetText(pending and pending.confirm and "Confirm price" or pending and "Waiting..." or F.priceSearch and "Finding prices..." or needPrices and "Find prices" or "Post next")
-    if F.auctionOpen and not inCombat() and not F.readOnly and not F.priceSearch and (not pending or pending.confirm) then b:Enable() else b:Disable() end
+    local reason
+    if F.readOnly then reason="Your saved data is newer than this addon. Update the addon first."
+    elseif inCombat() then reason="Posting is unavailable in combat."
+    elseif not F.auctionOpen then reason="Open the Auction House to post."
+    elseif F.priceSearch then reason="Finding prices. Posting resumes when the lookup finishes."
+    elseif pending and not pending.confirm then reason="Waiting for the game. Refresh clears a stuck request after 15 seconds." end
+    F.SetEnabled(b,reason==nil,reason)
+    F.sellWindow.postReason=reason
 end
 function F.RefreshSeller()
     local w=F.sellWindow; if not w or not w:IsShown() then return end
@@ -208,6 +215,7 @@ function F.RefreshSeller()
             r.title=F.SingleLineText(label(r,"",32,0,278,"GameFontNormalSmall")); r.detail=label(r,"",32,-20,278)
             r:EnableMouse(true); r:SetScript("OnEnter",function(self) F.ShowItemTooltip(self,self.entry.id,self.entry.link) end); r:SetScript("OnLeave",function() GameTooltip:Hide() end)
             r.keep=button(r,"Keep",324,0,75,function() F.KeepItem(r.entry.id) end)
+            F.SetTooltip(r.keep,function() return config().keep[r.entry.id] and "Allow this item to be sold again." or "Protect this item. It will never be posted." end)
             w.rows[i]=r
         end
         r.entry=entry; r.icon:SetTexture(entry.info.icon); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r:Show()
@@ -248,6 +256,7 @@ function F.OpenSeller()
         label(w,"Sell recorded loot from your bags. Tracked items and Keep items stay protected.\nEquipment, pets and uncommon+ loot stay in your bags.",16,-40,428)
         w.ruleSummary=label(w,"",16,-83,300,"GameFontNormalSmall")
         w.rulesToggle=button(w,"Selling rules",332,-76,112,function() w.rulesOpen=not w.rulesOpen; F.HideDropdowns(); F.ArrangeSeller() end)
+        F.SetTooltip(w.rulesToggle,"Duration, pricing, stack size, deposit and minimum price.")
         w.rules=CreateFrame("Frame",nil,w); w.rules:SetPoint("TOPLEFT",16,-110); w.rules:SetSize(428,105)
         local function update() F.ArrangeSeller(); F.RefreshSeller() end
         w.duration=F.Dropdown(w.rules,"24 hours",0,0,112,function() return {"12 hours","24 hours","48 hours"} end,function(v) config().duration=v=="12 hours" and 1 or v=="48 hours" and 3 or 2; update() end)
@@ -262,11 +271,11 @@ function F.OpenSeller()
         w.content=CreateFrame("Frame",nil,w.scroll); w.content:SetSize(402,1); w.scroll:SetScrollChild(w.content); w.rows={}
         w.status=label(w,"",16,-482,428)
         w.post=button(w,"Post next",16,-550,124,function() if F.salePending and F.salePending.confirm then F.ConfirmSale() else F.PostNextSale() end end)
-        button(w,"Refresh",148,-550,88,function()
+        F.SetTooltip(button(w,"Refresh",148,-550,88,function()
             if F.salePending and GetTime()-F.salePending.started<15 then status("Still waiting for the game; no second request sent."); return end
             if F.salePending then F.Safe(C_AuctionHouse and C_AuctionHouse.CancelSell) end
             F.salePending=nil; status("Queue refreshed. Failed listings can lose their deposit."); F.RefreshSeller()
-        end)
+        end),"Rebuild the queue from your bags.")
         button(w,"Back to codex",244,-550,112,function() F.CreateUI(); F.ShowManaged("journal"); F.Render() end)
         button(w,"Close",364,-550,80,function() F.CloseManaged("seller") end)
     end

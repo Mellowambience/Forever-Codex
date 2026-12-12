@@ -4,7 +4,10 @@ local serial=0
 -- One spacing and type scale for every Codex window. Windows read these instead of
 -- hard-coding their own numbers, so padding, button height and text roles stay in step.
 F.UI={
-    pad=20,          -- window edge to content
+    pad=20,          -- window edge to content (left and right)
+    top=36,          -- y of the first control row, just under the title strip
+    step=29,         -- pitch of stacked buttons (button height + 5)
+    space={xs=4,sm=8,md=12,lg=16,xl=20,xxl=24}, -- the only gaps windows should use
     gap=8,           -- between related controls
     section=16,      -- between groups
     titleBar=26,     -- native title strip height
@@ -35,6 +38,57 @@ function F.Button(parent,value,x,y,width,action)
     if action then control:SetScript("OnClick",action) end
     return control
 end
+-- Tooltips. One hook per frame; the text may be a string or a function returning a string.
+-- A disabled control can carry a reason, so players learn why it does nothing.
+local function showTip(self)
+    if not GameTooltip then return end
+    local tip=self.codexTip
+    if type(tip)=="function" then tip=F.Safe(tip,self) end
+    local reason=self.codexDisabledReason
+    local disabled=reason and self.IsEnabled and F.Safe(self.IsEnabled,self)==false
+    local title=(self.codexClipped and self.codexLabel) or (F.IsText(tip) and tip) or nil
+    local detail=(self.codexClipped and F.IsText(tip) and tip) or nil
+    if disabled then
+        title=title or self.codexLabel
+        if not title then GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(reason,1,.82,.3,1,true); GameTooltip:Show(); self.codexTipShown=true; return end
+    end
+    if not title then return end
+    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+    GameTooltip:SetText(title,1,1,1,1,true)
+    if detail then GameTooltip:AddLine(detail,.8,.8,.8,true) end
+    if disabled then GameTooltip:AddLine("Unavailable: "..reason,1,.82,.3,true) end
+    GameTooltip:Show(); self.codexTipShown=true
+end
+local function hideTip(self)
+    if self.codexTipShown and GameTooltip then
+        self.codexTipShown=nil
+        if not GameTooltip.IsOwned or GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+end
+local function installTip(frame)
+    if frame.codexTipHooked then return end
+    frame.codexTipHooked=true
+    if type(frame.HookScript)=="function" then
+        frame:HookScript("OnEnter",showTip); frame:HookScript("OnLeave",hideTip)
+    else
+        frame:SetScript("OnEnter",showTip); frame:SetScript("OnLeave",hideTip)
+    end
+end
+function F.SetTooltip(frame,tip)
+    if not frame then return end
+    frame.codexTip=tip; installTip(frame)
+    return frame
+end
+-- Enable or disable a control and say why in its tooltip. The native template greys the label;
+-- the reason replaces guesswork about what to do next.
+function F.SetEnabled(control,enabled,reason)
+    if not control then return end
+    if enabled then control:Enable() else control:Disable() end
+    control.codexDisabledReason=(not enabled) and reason or nil
+    F.Safe(control.SetAlpha,control,enabled and 1 or .7)
+    installTip(control)
+end
+
 -- Hover and pressed feedback for plain Button frames (list rows, title-bar controls).
 -- Text buttons use UIPanelButtonTemplate, which already has both states.
 function F.AddRowFeedback(row)
