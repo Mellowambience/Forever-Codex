@@ -163,7 +163,7 @@ function F.RefreshToday()
     w.cards[2].action:SetText(page.pinned and "Pinned recipes" or "Gold Planner")
     w.writeTale:SetText(F.GetTaleDraft() and "Continue my tale" or "Write my tale")
     w.cards[3].action:SetText(F.GetTaleDraft() and "Continue my tale" or "Write my tale")
-    w.body:SetHeight(math.max(353,-y))
+    w.body:SetHeight(math.max(w.scrollHeight or 353,-y))
 end
 
 function F.OpenToday()
@@ -177,25 +177,32 @@ function F.OpenToday()
         F.HideNativeCodexInset(w)
         w.cover = w:CreateTexture(nil,"BACKGROUND")
         w.cover:SetPoint("TOPLEFT",6,-26); w.cover:SetPoint("BOTTOMRIGHT",-6,6)
-        w.heading = label(w,"GameFontNormalHuge",300); w.heading:SetPoint("TOPLEFT",24,-38); w.heading:SetText("Today's Page")
-        w.subtitle = label(w,"GameFontHighlightSmall",560); w.subtitle:SetPoint("TOPLEFT",24,-72)
-        local voices = button(w,"Player Voices",135,function() F.OpenPlayerVoices() end)
-        voices:SetPoint("TOPLEFT",365,-40)
-        w.themeButton=F.CodexThemeButton(w,510,-40,125)
-        local bestiary = button(w,"Open Bestiary",170,function() F.OpenBestiary() end)
-        bestiary:SetPoint("TOPLEFT",24,-97)
-        local tale = button(w,"Campfire Tales",170,function() F.OpenTales() end)
-        tale:SetPoint("TOPLEFT",203,-97)
-        local write = button(w,"Write my tale",170,F.TodayTale)
-        write:SetPoint("TOPLEFT",382,-97)
+        -- Header hierarchy, top to bottom: page title and the one utility (theme) on the same line,
+        -- one muted context line, then the three primary actions, then the paper.
+        local U=F.UI; local P,W,H=U.pad,660,560
+        local contentW=W-2*P
+        local paperTop=-(U.top+82)
+        w.heading = label(w,U.font.title,300); w.heading:SetPoint("TOPLEFT",P,-U.top+2); w.heading:SetText("Today's Page")
+        w.themeButton=F.CodexThemeButton(w,W-P-125,-U.top-2,125)
+        w.subtitle = label(w,U.font.small,contentW); w.subtitle:SetPoint("TOPLEFT",P,-U.top-26)
+        local primaryW=math.floor((contentW-2*U.space.md)/3)
+        local actionY=-U.top-48
+        local bestiary = button(w,"Open Bestiary",primaryW,function() F.OpenBestiary() end)
+        bestiary:SetPoint("TOPLEFT",P,actionY)
+        local tale = button(w,"Campfire Tales",primaryW,function() F.OpenTales() end)
+        tale:SetPoint("TOPLEFT",P+primaryW+U.space.md,actionY)
+        local write = button(w,"Write my tale",primaryW,F.TodayTale)
+        write:SetPoint("TOPLEFT",P+2*(primaryW+U.space.md),actionY)
         w.writeTale = write
         w.paper = w:CreateTexture(nil,"BACKGROUND",nil,1)
-        w.paper:SetPoint("TOPLEFT",20,-133); w.paper:SetPoint("BOTTOMRIGHT",-20,53)
+        w.paper:SetPoint("TOPLEFT",P,paperTop); w.paper:SetPoint("BOTTOMRIGHT",-P,53)
         w.binding = w:CreateTexture(nil,"BACKGROUND",nil,2)
-        w.binding:SetPoint("TOPLEFT",20,-133); w.binding:SetSize(5,374)
+        w.binding:SetPoint("TOPLEFT",P,paperTop); w.binding:SetSize(5,H-53+paperTop)
+        local scrollH=H-53-U.space.md+paperTop-U.space.xs
         w.scroll = CreateFrame("ScrollFrame",nil,w,"UIPanelScrollFrameTemplate")
-        w.scroll:SetPoint("TOPLEFT",27,-140); w.scroll:SetSize(584,353); F.AddScrollCue(w.scroll)
-        w.body = CreateFrame("Frame",nil,w.scroll); w.body:SetSize(570,353); w.scroll:SetScrollChild(w.body)
+        w.scroll:SetPoint("TOPLEFT",P+7,paperTop-U.space.xs-3); w.scroll:SetSize(584,scrollH); F.AddScrollCue(w.scroll)
+        w.scrollHeight=scrollH
+        w.body = CreateFrame("Frame",nil,w.scroll); w.body:SetSize(570,scrollH); w.scroll:SetScrollChild(w.body)
         -- Skin the scroll content itself. Native scroll/window art may cover
         -- textures on the ancestor frame, but not the paper under these labels.
         w.contentPaper=w.body:CreateTexture(nil,"BACKGROUND",nil,0)
@@ -214,10 +221,13 @@ function F.OpenToday()
         for i=1,3 do
             w.cards[i] = {heading=label(w.body,"GameFontNormalLarge",545),text=label(w.body,"GameFontHighlight",545),action=button(w.body,"",170,actions[i])}
         end
-        local chapters={{"Professions",F.OpenProfessions},{"Gold Planner",F.OpenGoldPlanner},{"Atlas",F.OpenAtlas},{"Class Chapter",F.OpenClassChapter},{"Companions",F.OpenCompanions}}
+        local chapters={{"Professions",F.OpenProfessions,"Recipes and profession plans."},{"Gold Planner",F.OpenGoldPlanner,"Margins, materials and AH prices."},{"Atlas",F.OpenAtlas,"Creatures, stories and field spots by zone."},{"Class Chapter",F.OpenClassChapter,"Your class and its recorded spells."},{"Companions",F.OpenCompanions,"Optional addons that work with the Codex."},{"Player Voices",function() F.OpenPlayerVoices() end,"Voice presets for your character and others."}}
+        local chapterW=math.floor((contentW-(#chapters-1)*U.space.sm)/#chapters)
         for i, chapter in ipairs(chapters) do
             local action=chapter[2]
-            local b=button(w,chapter[1],120,function() action() end); b:SetPoint("TOPLEFT",22+(i-1)*123,-520)
+            local b=button(w,chapter[1],chapterW,function() action() end)
+            b:SetPoint("TOPLEFT",P+(i-1)*(chapterW+U.space.sm),-(H-40))
+            F.SetTooltip(b,chapter[3])
         end
         local grip=CreateFrame("Frame",nil,w)
         grip:SetPoint("TOPLEFT",8,-3); grip:SetPoint("TOPRIGHT",-56,-3); grip:SetHeight(24); grip.codexTitleControl=true
