@@ -29,4 +29,7 @@ Round 2 closed items 4 (partly), 7, 8, 9, 10 and 13. Open: the remaining windows
 Noted for 1.1, not built: a "What next?" card, fight notes, a gear tooltip, session goals, and a shared Codex.
 
 ## Build record
-Round 2 (`meridian/ui-overhaul`): `outputs/ForeverCodex-1.0.0.zip`, 45 files, 180,153 bytes, SHA-256 `63c5d8b4e670a0c73fd5d95ca11eb909d1f2e996ce18500b4aace51b4aabcfd0`. Same file list as round 1, so a `/reload` is enough for an install over round 1. Version stays 1.0.0.
+Round 2 (`meridian/ui-overhaul`): `outputs/ForeverCodex-1.0.0.zip`, 46 files, 189,076 bytes, SHA-256 `b168917b0987b87da8ba3a0b9e8672f9a213bba9e5e10909d3d3614c18d15a3e`. Same file list as round 1, so a `/reload` is enough for an install over round 1. Version stays 1.0.0.
+
+## Dark Jester Fae theme (December 12, 2026)
+Fifth preset in `Themes.lua`, built on the same keys as the other four, so every themed screen follows it. New seal `Media/ThemeJester.tga` (harlequin diamonds in a ring). Reading pages use dark plum with light ink instead of light paper. Tooltips use the native GameTooltip and are not themed in any theme. Not yet seen in game. The file list grew by one texture, so an install over the previous build needs a full client restart, not just `/reload`.

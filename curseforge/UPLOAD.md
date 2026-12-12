@@ -6,9 +6,9 @@ Do not upload, publish, edit the live page, merge, or tag until Amara says go.
 
 - Rebuild with `python work/package_release.py` from the repository root.
 - Output path: `outputs/ForeverCodex-1.0.0.zip` (gitignored; not committed).
-- SHA-256: `63c5d8b4e670a0c73fd5d95ca11eb909d1f2e996ce18500b4aace51b4aabcfd0`
-- 45 files, one top-level folder `ForeverBestiary/` (folder name equals the .toc name), 180,153 bytes.
-- Rebuilt on December 11, 2026 (UI round 2 on `meridian/ui-overhaul`).
+- SHA-256: `b168917b0987b87da8ba3a0b9e8672f9a213bba9e5e10909d3d3614c18d15a3e`
+- 46 files, one top-level folder `ForeverBestiary/` (folder name equals the .toc name), 189,076 bytes.
+- Rebuilt on December 12, 2026 (Dark Jester Fae theme on `meridian/ui-overhaul`).
 - Verify any downloaded copy with `python work/package_release.py --verify <zip>`.
 - Do not pack with PowerShell `Compress-Archive` (it can write backslash paths).
 

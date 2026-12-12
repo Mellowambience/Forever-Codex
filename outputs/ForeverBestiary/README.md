@@ -51,7 +51,7 @@ Your first confirmed creature kill adds an entry. Further kills advance mileston
 
 The Codex dismisses its windows when combat begins. Open it again after combat. Dragging places a window where you drop it. Use `/fbc resetpos` to return the journal to automatic placement.
 
-Use **Theme** in the Bestiary or Campfire Tales to switch both chapters. **Gothic Aether** is the default, with violet ink, lavender headings, and blue accents. **Aged Parchment**, **Moonlit Silver**, and **Ember and Brass** offer different paper and ink palettes. The picker names the active theme. The four presets have their own seals, including on illustrated story cards. The Codex remembers your choice after reload.
+Use **Theme** in the Bestiary or Campfire Tales to switch both chapters. **Gothic Aether** is the default, with violet ink, lavender headings, and blue accents. **Aged Parchment**, **Moonlit Silver**, **Ember and Brass**, and **Dark Jester Fae** offer different paper and ink palettes. Dark Jester Fae is an Unseelie court-jester look: near-black violet, deep plum, rose accents, moon-silver text, a cyan highlight on the selected row, antique-gold rules, and a harlequin seal. Its reading pages are dark, with light ink. The picker names the active theme. The five presets have their own seals, including on illustrated story cards. The Codex remembers your choice after reload.
 
 ## Controls
 

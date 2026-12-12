@@ -3,8 +3,8 @@
 ## 1.0.0 - prepared, NOT published
 
 Source: the build installed on M85 on December 3, 2026 at 5:04 p.m. Eastern (installer report: 1.0.0 over 0.3.44, 43 addon files verified, journal unchanged, archive SHA-256 93cc447d04bee20e596ad54c0ec359f84df2373ee85c64c69b78d98cb0717687). That ZIP was not in the repository; the addon source on branch `meridian/1.0-release-prep` was recovered from the installed files and normalised to LF.
-Repository ZIP from `python work/package_release.py` (reproducible, one `ForeverBestiary/` folder, 45 files): SHA-256 63c5d8b4e670a0c73fd5d95ca11eb909d1f2e996ce18500b4aace51b4aabcfd0.
-Release checks: 18 pass (13 original plus a clean-install first-launch simulation, the package verifier, and the offline card exporter in headless Chrome). luacheck: 0 errors.
+Repository ZIP from `python work/package_release.py` (reproducible, one `ForeverBestiary/` folder, 46 files): SHA-256 b168917b0987b87da8ba3a0b9e8672f9a213bba9e5e10909d3d3614c18d15a3e.
+Release checks: 19 pass (13 original plus a clean-install first-launch simulation, the package verifier, and the offline card exporter in headless Chrome). luacheck: 0 errors.
 Not yet verified: first launch of the exact ZIP on the real Forever client with clean SavedVariables (see FIRST-LAUNCH-CHECKLIST.md), live auction posting, and the long-card paste in game. Nothing has been uploaded to CurseForge or Wago, and no GitHub release or tag exists for 1.0.0.
 
 ## 0.3.36 Beta

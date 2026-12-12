@@ -1,7 +1,7 @@
 # 1.0.0
 
 - Start on Today's Page, record discoveries in the Bestiary and Atlas, and write Campfire Tales from your adventures.
-- Choose from four journal themes. Long labels fit their controls; hover to read the full text.
+- Choose from five journal themes. Long labels fit their controls; hover to read the full text.
 - Take an in-game screenshot or export a card-only PNG offline. The preview appears when you paste the card data; no social account is needed.
 - Assisted auction selling remains experimental; live posting has not been verified.
 - If a theme font or seal cannot load, fall back to readable default art and font so the page is never bare text. Ember and Brass now tries MORPHEUS when SKURRI is missing.
@@ -16,6 +16,7 @@
 - Tooltips on Atlas rows, saved-story rows (full title, date, zones) and Tales and Atlas buttons.
 - Sales Ledger, Class Chapter, Companions, Player Voices and Settings now follow all four themes.
 - Auction seller: Post next greys out and its tooltip says why (Auction House closed, in combat, price lookup running, request pending).
+- New theme: Dark Jester Fae. Near-black violet and deep plum, rose accents, moon-silver text, a cyan highlight on the selected row, antique-gold rules and a harlequin seal. Pick it from any Theme chooser, including Settings. Reading pages are dark with light ink.
 
 # 1.0.0-rc.2
 

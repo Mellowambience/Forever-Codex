@@ -3,7 +3,7 @@
 Feature freeze of the Codex you have been playing since 0.3.36, with clearer card export and a tighter companion list.
 
 - Start on Today's Page, record discoveries in the Bestiary and Atlas, and write Campfire Tales from your adventures.
-- Choose from four journal themes, each with its own seal. Long labels fit their controls; hover to read the full text.
+- Choose from five journal themes, each with its own seal. Long labels fit their controls; hover to read the full text.
 - Illustrated card: use Take WoW screenshot, or Prepare PNG export and paste into CampfireCardExporter.html. The preview appears when you paste. Posting to X is optional.
 - Atlas Field Spots show recorded positions for first discoveries and recent quest turn-ins, without changing your waypoint.
 - Companions no longer list unfinished Judgement Engine or Quest Moods entries. Forever Fishing, Auctionator, and Spoken remain optional.
@@ -20,5 +20,6 @@ Feature freeze of the Codex you have been playing since 0.3.36, with clearer car
 - Tooltips on Atlas rows, saved-story rows (full title, date, zones) and Tales and Atlas buttons.
 - Sales Ledger, Class Chapter, Companions, Player Voices and Settings now follow all four themes.
 - Auction seller: Post next greys out and its tooltip says why (Auction House closed, in combat, price lookup running, request pending).
+- New theme: Dark Jester Fae. Near-black violet and deep plum, rose accents, moon-silver text, a cyan highlight on the selected row, antique-gold rules and a harlequin seal. Pick it from any Theme chooser, including Settings. Reading pages are dark with light ink.
 
 Built for World of Warcraft Forever 1.60.1 / Interface 16001.

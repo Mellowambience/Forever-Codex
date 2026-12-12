@@ -54,7 +54,7 @@ The page follows your chosen Codex theme and refreshes while open. Your tale use
 
 **Your own Atlas and Campfire Tales.** Browse recorded creatures and stories by zone. Turn recorded adventures into editable stories with a voice informed by your character's race and class, then share a passage when you're ready.
 
-**A book that feels like yours.** Choose Gothic Aether, Aged Parchment, Moonlit Silver, or Ember and Brass. Windows can be moved, and scroll cues make longer pages easier to spot.
+**A book that feels like yours.** Choose Gothic Aether, Aged Parchment, Moonlit Silver, Ember and Brass, or Dark Jester Fae. Windows can be moved, and scroll cues make longer pages easier to spot.
 
 ## A few things to know
 

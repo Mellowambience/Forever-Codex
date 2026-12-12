@@ -4,7 +4,7 @@ lua = run_path('work/test_release.py')['lua']
 lua.execute('''
 local function choose(button, name)
     button.scripts.OnClick(button)
-    assert(button.popup:IsShown() and #button.popup.options == 4)
+    assert(button.popup:IsShown() and #button.popup.options == 5)
     for _, row in ipairs(button.popup.rows) do
         if row.option == name then row.scripts.OnClick(row); return end
     end
@@ -62,7 +62,7 @@ def luminance(rgb):
 
 
 f = lua.globals().F
-for name in ('Gothic Aether', 'Aged Parchment', 'Moonlit Silver', 'Ember and Brass'):
+for name in ('Gothic Aether', 'Aged Parchment', 'Moonlit Silver', 'Ember and Brass', 'Dark Jester Fae'):
     assert f.SetCodexTheme(name)
     theme = f.GetCodexTheme()
     for foreground, background in (('ink', 'paper'), ('secondaryInk', 'paper'), ('text', 'panel'),

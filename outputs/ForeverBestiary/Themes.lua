@@ -34,6 +34,16 @@ local presets = {
         trim = {.68, .33, .19}, glow = {1, .49, .24}, model = {.14, .053, .045},
         row = {.225, .098, .083}, selection = {.40, .17, .115}, grain = {.91, .68, .49}, edge = {.66, .38, .235},
     },
+    -- Unseelie court jester at midnight: near-black violet, deep plum, rose accents, moon-silver text,
+    -- cyan aether highlight on selection, antique-gold rules. Reading pages stay dark, so ink is light.
+    {
+        name = "Dark Jester Fae", short = "Jester Fae", seal = "Jester", headingFile = "Fonts\\MORPHEUS.TTF",
+        cover = {.040, .022, .064}, sidebar = {.115, .065, .165}, panel = {.165, .090, .225},
+        paper = {.205, .115, .275}, ink = {.885, .905, .955}, secondaryInk = {.76, .79, .88},
+        text = {.905, .920, .962}, muted = {.735, .765, .85}, accent = {.95, .63, .72},
+        trim = {.76, .63, .36}, glow = {.40, .86, .95}, model = {.075, .045, .115},
+        row = {.135, .072, .190}, selection = {.30, .13, .29}, grain = {.60, .50, .72}, edge = {.62, .50, .30},
+    },
 }
 
 local themes, names = {}, {}
