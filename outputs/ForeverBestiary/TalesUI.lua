@@ -265,6 +265,21 @@ local function renderPage()
     enable(w.addNote, writable and w.note:GetText():match("%S") ~= nil)
 end
 
+local function taleTip(row)
+    for _, tale in ipairs(window and window.tales or {}) do
+        if tale.id == row.taleID then
+            local lines = {(tale.title:gsub("|", ""))}
+            local saved = tale.savedAt and tale.savedAt > 0 and F.Safe(date, "%b %d, %Y", tale.savedAt)
+            if F.IsText(saved) then lines[#lines + 1] = "Saved " .. saved end
+            if tale.zones and #tale.zones > 0 then
+                lines[#lines + 1] = table.concat(tale.zones, ", ", 1, math.min(3, #tale.zones)) .. (#tale.zones > 3 and ", ..." or "")
+            end
+            lines[#lines + 1] = "Click to read it."
+            return table.concat(lines, "\n")
+        end
+    end
+end
+
 local function renderArchive()
     local w = window
     local tales = w.tales
@@ -281,6 +296,7 @@ local function renderArchive()
             local text = F.Safe(row.GetFontString, row)
             if text then F.Safe(text.SetMaxLines, text, 1) end
             row.bookmark = bookmark(row, 4, -5, 2, 14)
+            F.SetTooltip(row, taleTip)
             w.rows[i] = row
         end
         row.taleID = tale.id
@@ -595,10 +611,29 @@ local function createWindow()
         edit:HighlightText()
         status("Press " .. copyShortcut() .. " to copy, then paste the passage into chat.")
     end)
-    button(w, "Back to Bestiary", 578, -445, 131, function()
+    w.back = button(w, "Back to Bestiary", 578, -445, 131, function()
         F.CreateUI()
         if F.ShowManaged("journal") then F.Render() end
     end)
+    -- Tooltips: what each control does, and the full title behind a clipped archive row.
+    local tips = {
+        draftButton = "Your current draft. It is kept until you save or discard it.",
+        remove = "Discard the draft story. You will be asked to confirm.",
+        addNote = "Add the field note to your recorded activity.",
+        shareX = "Open the illustrated card for this story, ready to save as an image.",
+        recentTab = "What you recorded recently: kills, loot, quests and notes.",
+        taleTab = "Read the story text.",
+        activityRecent = "What you recorded recently: kills, loot, quests and notes.",
+        recordTab = "The recorded adventure this story was written from.",
+        previous = "Previous page of the story.",
+        next = "Next page of the story.",
+        tell = "Write a story from your recent recorded adventure. You can edit it before saving.",
+        save = "Save this story to your archive.",
+        share = "Prepare the story in short passages you can paste into chat.",
+        select = "Select the passage so you can copy it.",
+        back = "Return to the Bestiary.",
+    }
+    for key, tip in pairs(tips) do F.SetTooltip(w[key], tip) end
     w:SetScript("OnShow", refreshRecent)
     w:SetScript("OnHide", function()
         edit:ClearFocus()

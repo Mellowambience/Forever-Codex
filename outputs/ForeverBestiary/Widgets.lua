@@ -55,13 +55,19 @@ local function showTip(self)
     if type(tip)=="function" then tip=F.Safe(tip,self) end
     local reason=self.codexDisabledReason
     local disabled=reason and self.IsEnabled and F.Safe(self.IsEnabled,self)==false
-    local title=(self.codexClipped and self.codexLabel) or (F.IsText(tip) and tip) or nil
-    local detail=(self.codexClipped and F.IsText(tip) and tip) or nil
+    local title,detail
+    if F.IsText(tip) then
+        -- A clipped label gets its full text first; a multi-line tip already carries its own title.
+        if self.codexClipped and self.codexLabel and not tip:find("\n",1,true) then title,detail=self.codexLabel,tip else title=tip end
+    elseif self.codexClipped then title=self.codexLabel end
     if disabled then
         title=title or self.codexLabel
         if not title then GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(reason,1,.82,.3,1,true); GameTooltip:Show(); self.codexTipShown=true; return end
     end
     if not title then return end
+    -- A multi-line tip: the first line is the title, the rest is detail.
+    local head,rest=title:match("^(.-)\n(.*)$")
+    if head then title=head; detail=detail and (rest.."\n"..detail) or rest end
     GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
     GameTooltip:SetText(title,1,1,1,1,true)
     if detail then GameTooltip:AddLine(detail,.8,.8,.8,true) end

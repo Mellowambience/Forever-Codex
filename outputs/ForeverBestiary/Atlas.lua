@@ -181,14 +181,18 @@ local function create()
     w:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); F.SaveWindowPosition("atlas") end)
     w.picker = F.Dropdown(w, "Choose a zone", 16, -36, 210, function() return w.names end,
         function(zone) w.zone=zone; w.spot=nil; render(true) end)
-    button(w, "Here", 232, -36, 60, function()
+    w.here = button(w, "Here", 232, -36, 60, function()
         if w.zones[w.current] then w.zone=w.current; w.spot=nil; render(true) end
     end)
-    button(w, "Refresh", 298, -36, 78, function() F.OpenAtlas() end)
-    button(w, "Gold Planner", 382, -36, 120, function() F.OpenGoldPlanner() end)
+    w.refreshButton = button(w, "Refresh", 298, -36, 78, function() F.OpenAtlas() end)
+    w.planner = button(w, "Gold Planner", 382, -36, 120, function() F.OpenGoldPlanner() end)
     w.map = button(w, "View encounter map", 540, -36, 142, function()
         if w.point then F.OpenEncounterPoint(w.point,w.mode~="spots") end
     end)
+    F.SetTooltip(w.here, "Jump to the zone you are standing in.")
+    F.SetTooltip(w.refreshButton, "Rebuild the Atlas from your journal.")
+    F.SetTooltip(w.planner, "Open the Gold Planner.")
+    F.SetTooltip(w.map, function() return w.mode=="spots" and "Show this spot's zone on the world map. Your waypoint is unchanged." or "Show this zone's recorded encounters on the world map." end)
     w.heading = label(w, "", 18, -76, 645, "GameFontNormalHuge")
     w.summary = label(w, "", 18, -110, 645, "GameFontHighlightSmall")
     w.creatures = button(w, "Creatures", 17, -137, 81, function() w.mode="creatures"; render(true) end)
@@ -216,6 +220,20 @@ local function create()
             else openCreature(self.item.record) end
         end)
     end
+    for _, row in ipairs(w.rows) do
+        F.SetTooltip(row, function(self)
+            local item, kind = self.item, self.mode
+            if not item then return nil end
+            if kind == "stories" then
+                return (item.title or "Saved story") .. "\nClick to read it in Campfire Tales."
+            elseif kind == "spots" then
+                return (item.name or "Recorded spot") .. "\nYour recorded position, not an NPC location. Click to see its coordinates."
+            end
+            local r = item.record or {}
+            return (r.name or "Creature") .. "\n" .. (r.kind or "Unknown type") .. "  |  " .. (r.kills or 0) .. " kills  |  " .. F.Tier(r.kills or 0)
+                .. "\nClick to open its Bestiary entry."
+        end)
+    end
     w.range = label(w, "", 19, -408, 255, "GameFontHighlightSmall")
     w.lead = label(w, "", 186, -448, 495, "GameFontNormalSmall")
     w.detailHeading=label(w, "Recent activity in this zone", 304, -144, 360, "GameFontNormal")
@@ -226,10 +244,14 @@ local function create()
     w.activityBody:SetSize(350, 242)
     w.scroll:SetScrollChild(w.activityBody)
     w.activity = label(w.activityBody, "", 0, 0, 343, "GameFontHighlightSmall")
-    button(w, "Back to Bestiary", 16, -441, 155, function()
+    w.back = button(w, "Back to Bestiary", 16, -441, 155, function()
         F.CreateUI()
         if F.ShowManaged("journal") then F.Render() end
     end)
+    F.SetTooltip(w.creatures, "Creatures recorded in this zone.")
+    F.SetTooltip(w.storyTab, "Campfire stories you saved for this zone.")
+    F.SetTooltip(w.spotsTab, "Places where you discovered something or turned in a quest.")
+    F.SetTooltip(w.back, "Return to the Bestiary.")
     w:Hide()
 end
 
