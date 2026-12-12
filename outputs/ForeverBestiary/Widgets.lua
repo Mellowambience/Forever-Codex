@@ -7,6 +7,7 @@ F.UI={
     pad=20,          -- window edge to content (left and right)
     top=36,          -- y of the first control row, just under the title strip
     step=29,         -- pitch of stacked buttons (button height + 5)
+    bottom=44,       -- window bottom edge to the top of the bottom button row
     space={xs=4,sm=8,md=12,lg=16,xl=20,xxl=24}, -- the only gaps windows should use
     gap=8,           -- between related controls
     section=16,      -- between groups
@@ -28,6 +29,11 @@ function F.Label(parent,role,value,x,y,width)
     if width then text:SetWidth(width) end
     F.Safe(text.SetJustifyH,text,"LEFT")
     text:SetText(value or "")
+    -- Skinned panels recolour their text for the active theme.
+    if parent.TintText then
+        local tint={heading="heading",title="heading",label="accent",hint="muted"}
+        parent.TintText(text,tint[role] or "body")
+    end
     return text
 end
 function F.Button(parent,value,x,y,width,action)

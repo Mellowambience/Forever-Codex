@@ -39,7 +39,7 @@ end
 function F.OpenSettings()
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not window then
-        local w=F.CreateProfessionPanel("settings","ForeverCodexSettings","Forever Codex - Settings",420,356)
+        local w=F.CreateProfessionPanel("settings","ForeverCodexSettings","Forever Codex - Settings",420,356,true)
         window=w
         w.heading=F.Label(w,"heading","Display",F.UI.pad,-38,380)
         local refreshers={
@@ -65,7 +65,6 @@ function F.OpenSettings()
             w.notify:SetText(F.db.settings.notify and "On (click to turn off)" or "Off (click to turn on)")
             w.themeButton:SetChoice(F.GetCodexTheme().name)
         end
-        F.RegisterThemeChapter(w,function(frame,theme) F.StyleCodexHeading(frame.heading,theme) end)
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("settings") end)
     end
     window.refresh()

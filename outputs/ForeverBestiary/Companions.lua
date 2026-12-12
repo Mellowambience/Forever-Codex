@@ -36,10 +36,12 @@ local entries={
 function F.OpenCompanions()
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not window then
-        local w=F.CreateProfessionPanel("companions","ForeverCodexCompanions","Forever Codex - Companions",610,435)
+        local w=F.CreateProfessionPanel("companions","ForeverCodexCompanions","Forever Codex - Companions",610,435,true)
         window=w
-        local function label(value,x,y,width,font)
+        local U,P=F.UI,F.UI.pad
+        local function label(value,x,y,width,font,role)
             local obj=w:CreateFontString(nil,"OVERLAY",font)
+            w.TintText(obj,role)
             obj:SetPoint("TOPLEFT",x,y)
             obj:SetWidth(width)
             obj:SetJustifyH("LEFT")
@@ -54,21 +56,21 @@ function F.OpenCompanions()
             b:SetScript("OnClick",action)
             return b
         end
-        label("These addons are optional. Forever Codex works on its own.",20,-40,565,"GameFontHighlight")
+        label("These addons are optional. Forever Codex works on its own.",P,-(U.top+4),610-2*P-5,F.UI.font.body,"body")
         w.rows={}
         for index,entry in ipairs(entries) do
-            local y=-79-(index-1)*61
+            local y=-(U.top+43)-(index-1)*61
             local key=entry[4]
             local row={}
-            row.heading=label(entry[1],20,y,420,"GameFontNormal")
-            label(entry[2],20,y-18,420,"GameFontHighlightSmall")
-            row.control=button(entry[3],456,y-2,function()
+            row.heading=label(entry[1],P,y,420,"GameFontNormal","heading")
+            label(entry[2],P,y-18,420,F.UI.font.small,"muted")
+            row.control=button(entry[3],610-P-132,y-2,function()
                 if key then F.OpenCompanion(key) else F.OpenGoldPlanner() end
             end)
             w.rows[index]=row
         end
-        button("Today's Page",20,-390,F.OpenToday)
-        button("Player Voices",162,-390,function() F.OpenPlayerVoices() end)
+        button("Today's Page",P,-(435-U.bottom),F.OpenToday)
+        button("Player Voices",P+142,-(435-U.bottom),function() F.OpenPlayerVoices() end)
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("companions") end)
     end
     for index,entry in ipairs(entries) do

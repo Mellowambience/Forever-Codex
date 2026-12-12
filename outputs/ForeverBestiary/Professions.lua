@@ -37,7 +37,7 @@ local function edit(w, x, y, width, limit)
     return field
 end
 
-function F.CreateProfessionPanel(key, name, title, width, height)
+function F.CreateProfessionPanel(key, name, title, width, height, skin)
     local w = CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
     w:SetSize(width, height)
     F.RegisterWindow(key, w, width, height)
@@ -67,9 +67,33 @@ function F.CreateProfessionPanel(key, name, title, width, height)
     w.themeRule:SetPoint("TOPLEFT",10,-28)
     w.themeRule:SetPoint("TOPRIGHT",-10,-28)
     w.themeRule:SetHeight(2)
+    -- Skinned panels follow all four themes: a themed cover under the body, themed text roles,
+    -- and a themed frame rule. Unskinned panels keep the native look.
+    if skin then
+        F.HideNativeCodexInset(w)
+        w.themeCover = w:CreateTexture(nil,"BACKGROUND",nil,3)
+        w.themeCover:SetPoint("TOPLEFT",7,-27)
+        w.themeCover:SetPoint("BOTTOMRIGHT",-7,7)
+        w.themeText = {}
+        -- role: "body" (reading text), "muted" (hints, secondary), "accent" (labels), "heading" (section titles)
+        function w.TintText(text, role)
+            w.themeText[#w.themeText+1] = {text=text, role=role or "body"}
+            return text
+        end
+    end
     F.RegisterThemeChapter(w,function(frame,theme)
         F.StyleCodexHeading(frame.TitleText,theme)
         frame.themeRule:SetColorTexture(theme.trim[1],theme.trim[2],theme.trim[3],.8)
+        if frame.themeCover then
+            frame.themeCover:SetColorTexture(theme.cover[1],theme.cover[2],theme.cover[3],.98)
+            for _,entry in ipairs(frame.themeText) do
+                if entry.role == "heading" then F.StyleCodexHeading(entry.text,theme)
+                else
+                    local color = theme[(entry.role == "muted" and "muted") or (entry.role == "accent" and "accent") or "text"]
+                    F.Safe(entry.text.SetTextColor,entry.text,color[1],color[2],color[3])
+                end
+            end
+        end
     end)
     w:Hide()
     tinsert(UISpecialFrames, name)

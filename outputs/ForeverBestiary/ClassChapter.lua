@@ -94,29 +94,30 @@ end
 function F.OpenClassChapter()
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not window then
-        local w = F.CreateProfessionPanel("classChapter","ForeverCodexClassChapter","Forever Codex - Class Chapter",590,418)
+        local w = F.CreateProfessionPanel("classChapter","ForeverCodexClassChapter","Forever Codex - Class Chapter",590,418,true)
         window = w
-        local function label(parent,font,width,x,y,value)
+        local U,P=F.UI,F.UI.pad
+        local function label(parent,font,width,x,y,value,role)
             local text=parent:CreateFontString(nil,"OVERLAY",font)
             text:SetPoint("TOPLEFT",x,y); text:SetWidth(width); text:SetJustifyH("LEFT"); text:SetText(value)
-            return text
+            return w.TintText(text,role)
         end
         local function button(text,x,action)
             local b=F.CreateTextButton(w)
-            b:SetPoint("TOPLEFT",x,-374); b:SetSize(126,F.UI.buttonHeight); b:SetText(text); b:SetScript("OnClick",action)
+            b:SetPoint("TOPLEFT",x,-(418-U.bottom)); b:SetSize(126,F.UI.buttonHeight); b:SetText(text); b:SetScript("OnClick",action)
         end
-        w.heading=label(w,"GameFontNormalLarge",548,20,-37,"")
-        w.prompt=label(w,"GameFontHighlight",548,20,-64,"")
-        label(w,"GameFontHighlightSmall",548,20,-100,"Game-reported player casts, including utility spells. Spell ranks may appear separately.")
+        w.heading=label(w,F.UI.font.heading,590-2*P-2,P,-(U.top+1),"","heading")
+        w.prompt=label(w,F.UI.font.body,590-2*P-2,P,-(U.top+28),"","body")
+        label(w,F.UI.font.small,590-2*P-2,P,-(U.top+64),"Game-reported player casts, including utility spells. Spell ranks may appear separately.","muted")
         w.scroll=CreateFrame("ScrollFrame",nil,w,"UIPanelScrollFrameTemplate")
-        w.scroll:SetPoint("TOPLEFT",20,-125); w.scroll:SetSize(528,234)
+        w.scroll:SetPoint("TOPLEFT",P,-(U.top+89)); w.scroll:SetSize(528,234)
         F.AddScrollCue(w.scroll)
         w.body=CreateFrame("Frame",nil,w.scroll)
         w.body:SetSize(518,234); w.scroll:SetScrollChild(w.body)
-        w.detail=label(w.body,"GameFontHighlight",505,0,0,"")
-        button("Recent casts",20,function() w.frequent=false; render() end)
-        button("Most cast",154,function() w.frequent=true; render() end)
-        button("Campfire Tales",288,function() F.OpenTales() end)
+        w.detail=label(w.body,F.UI.font.body,505,0,0,"","body")
+        button("Recent casts",P,function() w.frequent=false; render() end)
+        button("Most cast",P+134,function() w.frequent=true; render() end)
+        button("Campfire Tales",P+268,function() F.OpenTales() end)
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("classChapter") end)
     end
     render()

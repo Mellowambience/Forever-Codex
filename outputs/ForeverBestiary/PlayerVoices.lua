@@ -41,12 +41,13 @@ function F.OpenPlayerVoices()
     if not F.db or F.Safe(InCombatLockdown) then return end
     F.InstallPlayerVoiceProfiles()
     if not window then
-        local w=F.CreateProfessionPanel("playerVoices","ForeverCodexPlayerVoices","Forever Codex - Player Voices",560,338)
+        local w=F.CreateProfessionPanel("playerVoices","ForeverCodexPlayerVoices","Forever Codex - Player Voices",560,338,true)
         window=w
-        local function label(value,y)
-            local t=w:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-            t:SetPoint("TOPLEFT",20,y); t:SetWidth(515); t:SetJustifyH("LEFT"); t:SetText(value)
-            return t
+        local U,P=F.UI,F.UI.pad
+        local function label(value,y,role)
+            local t=w:CreateFontString(nil,"OVERLAY",F.UI.font.body)
+            t:SetPoint("TOPLEFT",P,y); t:SetWidth(560-2*P-5); t:SetJustifyH("LEFT"); t:SetText(value)
+            return w.TintText(t,role)
         end
         local function button(title,x,y,width,fn)
             local b=F.CreateTextButton(w)
@@ -84,29 +85,29 @@ function F.OpenPlayerVoices()
         end
         for i,key in ipairs({"ownVoiceProfile","otherVoiceProfile"}) do
             local setting=key
-            w[i]=button("",20+(i-1)*260,-42,250,function()
+            w[i]=button("",P+(i-1)*260,-(U.top+6),250,function()
                 F.db.settings[setting]=(F.db.settings[setting] or 1)%#profiles+1
                 draw()
             end)
         end
-        w.self=button("",20,-83,160,function()
+        w.self=button("",P,-(U.top+47),160,function()
             local addon=service()
             if addon then addon.db.self=not addon.db.self; draw() end
         end)
-        w.preview=button("Preview my voice",190,-83,160,function()
+        w.preview=button("Preview my voice",P+170,-(U.top+47),160,function()
             local fn=SlashCmdList and SlashCmdList.SPOKENPLAYERS
             if type(fn)=="function" then fn("say Keep your voice low. The road is listening.") end
         end)
-        button("Spoken Players settings",20,-290,200,function()
+        button("Spoken Players settings",P,-(338-U.bottom),200,function()
             local fn=SlashCmdList and SlashCmdList.SPOKENPLAYERS
             if type(fn)=="function" then F.CloseManaged("playerVoices"); fn("settings") end
         end)
-        button("Companions",405,-290,125,F.OpenCompanions)
-        label("Click a preset to cycle through Original, Storyteller, Grave, and Bright.",-131)
-        w.status=label("",-168)
-        w.narrator=label("",-202)
-        w.pack=label("",-232)
-        button("Voicepack setup",230,-290,160,function()
+        button("Companions",560-P-125,-(338-U.bottom),125,F.OpenCompanions)
+        label("Click a preset to cycle through Original, Storyteller, Grave, and Bright.",-(U.top+95),"muted")
+        w.status=label("",-(U.top+132),"muted")
+        w.narrator=label("",-(U.top+166),"accent")
+        w.pack=label("",-(U.top+196),"muted")
+        button("Voicepack setup",P+210,-(338-U.bottom),160,function()
             local fn=SlashCmdList and SlashCmdList.SPOKENPLAYERS
             if type(fn)=="function" then fn("voicepack") else F.Message("Enable Spoken Players first.") end
         end)
