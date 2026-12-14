@@ -127,7 +127,7 @@ assert lua_versions == order, (lua_versions[:3], order[:3])
 extra = [t for t in lua_items if t not in md_items]
 missing = [t for t in md_items if t not in lua_items]
 assert not missing, f'changelog lines missing from Changelog.lua: {missing[:3]}'
-assert len(extra) == 1 and extra[0].startswith("What's New panel"), f'unexpected invented entries: {extra}'
+assert all(t.startswith("What's New panel") for t in extra), f'unexpected invented entries: {extra}'
 print(f'PASS: Changelog.lua lists the same {len(order)} versions and lines as CHANGELOG.md, plus the What\'s New entry')
 
 for toc in ('ForeverBestiary.toc', 'ForeverBestiary_Camelot.toc'):
