@@ -111,6 +111,9 @@ function F.LoadStorage(preserveBackup)
     end
     db.settings.theme=F.NormalizeCodexTheme(s.theme)
     db.settings.minimized=s.minimized==true
+    -- What's New: the last addon version this player saw, and whether the panel opens by itself after an update.
+    db.settings.newsSeenVersion=F.IsText(s.newsSeenVersion) and s.newsSeenVersion:match("^[%w%.%-]+$") or nil
+    db.settings.newsAutoPopup=s.newsAutoPopup~=false
     db.settings.uiScale=F.NormalizeSetting("uiScale",s.uiScale)
     db.settings.bgOpacity=F.NormalizeSetting("bgOpacity",s.bgOpacity)
     db.settings.ahCut=s.ahCut==15 and 15 or 5; db.settings.notify=s.notify~=false; db.settings.group=s.group~=false; db.settings.hideMinimap=s.hideMinimap==true

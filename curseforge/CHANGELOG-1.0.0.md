@@ -21,5 +21,6 @@ Feature freeze of the Codex you have been playing since 0.3.36, with clearer car
 - Sales Ledger, Class Chapter, Companions, Player Voices and Settings now follow all four themes.
 - Auction seller: Post next greys out and its tooltip says why (Auction House closed, in combat, price lookup running, request pending).
 - New theme: Dark Jester Fae. Near-black violet and deep plum, rose accents, moon-silver text, a cyan highlight on the selected row, antique-gold rules and a harlequin seal. Pick it from any Theme chooser, including Settings. Reading pages are dark with light ink.
+- What's New panel: opens once after login when the addon has been updated, lists each version's changes, and shows a contact address for bug reports. Reopen it with /codex news or the What's New button on Today's Page. Turn the automatic popup off in Settings.
 
 Built for World of Warcraft Forever 1.60.1 / Interface 16001.

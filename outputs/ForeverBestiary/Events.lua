@@ -49,6 +49,8 @@ local function handleEvent(event,...)
             for event in pairs(auctionPriceEvents) do register(event) end
         end
         F.CreateMinimap()
+    elseif event=="PLAYER_REGEN_ENABLED" then
+        if F.db and F.newsPending and F.CheckWhatsNew then F.newsPending=nil; F.SupportCall("What's New", F.CheckWhatsNew) end
     elseif event=="PLAYER_REGEN_DISABLED" then
         if F.priceSearch then F.FinishSaleSearch("Price lookup stopped: entered combat.") end
         F.CloseForCombat()
@@ -61,6 +63,10 @@ local function handleEvent(event,...)
         F.Snapshot("target"); F.UpdateMinimap()
         F.InstallPlayerVoiceProfiles()
         if not F.safeMode then F.SupportCall("Item tooltip startup", F.InstallPriceTooltips) end
+        if F.CheckWhatsNew then
+            F.SupportCall("What's New", F.CheckWhatsNew)
+            if F.newsPending then register("PLAYER_REGEN_ENABLED") end
+        end
     elseif event=="PLAYER_ENTERING_WORLD" then
         F.SupportCall("Tale history recovery",F.RecoverTaleEncounters)
         F.RecordTaleZone()
@@ -115,6 +121,13 @@ local function commandHandler(command)
     if command=="report" then F.OpenSupportReport(); return end
     if command=="safe" then F.ToggleSafeMode(); return end
     if not F.db then return end
+    if command=="news" or command=="whatsnew" or command=="what's new" then F.OpenWhatsNew(); return end
+    if command=="news auto" then
+        if F.readOnly then F.Message("Settings are read-only until you update the addon."); return end
+        F.SetNewsAutoPopup(not F.NewsAutoPopupEnabled())
+        F.Message("What's New auto-popup " .. (F.NewsAutoPopupEnabled() and "on" or "off"))
+        return
+    end
     if command=="toggle" then F.Toggle(); return end
     if command=="settings" or command=="options" then F.OpenSettings(); return end
     if command=="minimap" then F.db.settings.hideMinimap=not F.db.settings.hideMinimap; F.UpdateMinimap(); F.Message(F.db.settings.hideMinimap and "Minimap button hidden. /fbc minimap restores it." or "Minimap button shown.")
@@ -133,7 +146,7 @@ local function commandHandler(command)
     elseif command=="target" then
         if F.Safe(InCombatLockdown) then F.Message("Preview the creature after combat."); return end
         F.CreateUI(); F.ShowManaged("journal"); F.Render(); F.PreviewTarget()
-    elseif command=="help" then F.Message("/fbc opens the codex. Commands: toggle, settings, today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
+    elseif command=="help" then F.Message("/fbc opens the codex. Commands: toggle, settings, news, today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
     elseif command=="resetpos" then F.ResetWindowPosition("journal")
     else F.Toggle() end
 end

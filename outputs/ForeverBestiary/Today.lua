@@ -229,6 +229,9 @@ function F.OpenToday()
             b:SetPoint("TOPLEFT",P+(i-1)*(chapterW+U.space.sm),-(H-40))
             F.SetTooltip(b,chapter[3])
         end
+        w.newsButton=button(w,"What's New",96,function() F.OpenWhatsNew() end)
+        w.newsButton:SetPoint("TOPLEFT",W-P-125-U.space.sm-96,-U.top-2)
+        F.SetTooltip(w.newsButton,"See what changed in recent versions of Forever Codex, and how to report a bug.")
         local grip=CreateFrame("Frame",nil,w)
         grip:SetPoint("TOPLEFT",8,-3); grip:SetPoint("TOPRIGHT",-56,-3); grip:SetHeight(24); grip.codexTitleControl=true
         grip:EnableMouse(true); grip:RegisterForDrag("LeftButton"); w:SetMovable(true)

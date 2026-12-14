@@ -46,6 +46,22 @@ def check_toc(name, text, names, version=None):
     return problems, files
 
 
+CONTACT_PLACEHOLDER = 'CONTACT_EMAIL_PENDING'
+
+
+def contact_email_problems(source):
+    """The bug-report address must be set to a real address, not the placeholder."""
+    found = re.findall(r'F\.CONTACT_EMAIL\s*=\s*"([^"]*)"', source)
+    if len(found) != 1:
+        return [f'Changelog.lua must set F.CONTACT_EMAIL exactly once (found {len(found)})']
+    email = found[0]
+    if email == CONTACT_PLACEHOLDER or not email:
+        return ['contact email is still the placeholder CONTACT_EMAIL_PENDING']
+    if not re.fullmatch(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', email):
+        return [f'contact email is not a valid address: {email}']
+    return []
+
+
 def verify(archive):
     """Assert the ZIP is a clean, loadable addon package. Returns the sha256."""
     archive = Path(archive)
@@ -71,6 +87,8 @@ def verify(archive):
         if orphans: problems.append(f'Lua files not listed in the TOC: {orphans}')
         for n in names:
             if n.endswith('.lua') and b'\x00' in z.read(f'{ADDON}/{n}'): problems.append(f'binary data in {n}')
+        if 'Changelog.lua' in names:
+            problems += contact_email_problems(z.read(f'{ADDON}/Changelog.lua').decode('utf-8'))
         if ADDON + '.toc' in names:
             version = read_toc(tocs[f'{ADDON}.toc'])[0].get('Version', '')
             lua = z.read(f'{ADDON}/{ADDON}.lua').decode('utf-8')
@@ -92,6 +110,9 @@ def build():
     assert (ROOT / 'CHANGELOG.md').read_text().lstrip().startswith(f'# {version}'), 'CHANGELOG.md must start with the current version'
     for path in [ROOT / 'CHANGELOG.md', ROOT / 'README.md', Path('README.md'), Path('outputs/CURSEFORGE-DESCRIPTION.md')]:
         assert version in path.read_text(), f'Update release description: {path}'
+    email_problems = contact_email_problems((ROOT / 'Changelog.lua').read_text(encoding='utf-8'))
+    if email_problems:
+        raise SystemExit('PACKAGE CHECK FAILED:\n  - ' + '\n  - '.join(email_problems))
     assert (ROOT / 'Media/CodexIcon.tga').is_file()
     archive = Path(f'outputs/ForeverCodex-{version}.zip')
     with ZipFile(archive, 'w', ZIP_DEFLATED) as z:

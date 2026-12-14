@@ -38,5 +38,7 @@ ClassChapter.lua
 Companions.lua
 PlayerVoices.lua
 Settings.lua
+Changelog.lua
+WhatsNew.lua
 Events.lua
 

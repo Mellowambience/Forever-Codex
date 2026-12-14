@@ -144,3 +144,7 @@ Loot, sale and recipe rows grow with wrapped text. Menus close when switching wi
 Bag, loot, link and auction seller tooltips show the last-seen AH asking quote and age, suggested unit listing under your match/undercut rule, vendor value and net after your selected cut. A quote from the current AH search is labelled separately from cached quotes. Missing, stale and empty-listing results are explicit. Asking prices are not completed-sale values; deposits, demand, binding and equipment variants still matter.
 
 Fixed the empty-price dead end behind Nothing eligible: the primary action now finds quotes for otherwise eligible bag loot before offering Post next. Protected items remain protected. Other no-eligibility states list concrete reasons instead of a generic failure. Hover a seller row for the item and price tooltip. Successful server posting still requires native validation; local tests now cover the complete missing-price, search-result, eligible-item and posting-call sequence.
+
+## What's New
+
+After an update, Forever Codex opens a What's New panel once at login and prints `Forever Codex updated to <version> - /codex news` in chat. Reopen it with `/codex news` (or `/fbc news`) or the **What's New** button on Today's Page. It lists each version's changes, newest first, and a contact address for bug reports that you can select and copy. To stop the automatic popup, use the toggle in the panel, **What's New popup** in Settings, or `/codex news auto`.

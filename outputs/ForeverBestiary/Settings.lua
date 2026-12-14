@@ -39,7 +39,7 @@ end
 function F.OpenSettings()
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not window then
-        local w=F.CreateProfessionPanel("settings","ForeverCodexSettings","Forever Codex - Settings",420,356,true)
+        local w=F.CreateProfessionPanel("settings","ForeverCodexSettings","Forever Codex - Settings",420,392,true)
         window=w
         w.heading=F.Label(w,"heading","Display",F.UI.pad,-38,380)
         local refreshers={
@@ -58,11 +58,18 @@ function F.OpenSettings()
             if F.readOnly then F.Message("Settings are read-only until you update the addon."); return end
             F.db.settings.notify=not F.db.settings.notify; w.refresh()
         end)
-        F.Label(w,"hint","Toggle the Codex with a key: Options > Keybindings > AddOns > 'Open or close Forever Codex'. Or type /fbc toggle. Esc closes any Codex window.",F.UI.pad,-276,380)
+        F.Label(w,"label","What's New popup",F.UI.pad,-272,150)
+        w.news=F.Button(w,"",F.UI.pad+156,-266,204,function()
+            if F.readOnly then F.Message("Settings are read-only until you update the addon."); return end
+            F.SetNewsAutoPopup(not F.NewsAutoPopupEnabled()); w.refresh()
+        end)
+        F.SetTooltip(w.news,"Open the What's New panel by itself once after an update. /codex news opens it any time.")
+        F.Label(w,"hint","Toggle the Codex with a key: Options > Keybindings > AddOns > 'Open or close Forever Codex'. Or type /fbc toggle. Esc closes any Codex window.",F.UI.pad,-308,380)
         function w.refresh()
             for _,refresh in ipairs(refreshers) do refresh() end
             w.minimap:SetText(F.db.settings.hideMinimap and "Hidden (click to show)" or "Shown (click to hide)")
             w.notify:SetText(F.db.settings.notify and "On (click to turn off)" or "Off (click to turn on)")
+            w.news:SetText(F.NewsAutoPopupEnabled() and "On (click to turn off)" or "Off (click to turn on)")
             w.themeButton:SetChoice(F.GetCodexTheme().name)
         end
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("settings") end)
