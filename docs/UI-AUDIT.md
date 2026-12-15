@@ -31,5 +31,12 @@ Noted for 1.1, not built: a "What next?" card, fight notes, a gear tooltip, sess
 ## Build record
 Round 2 (`meridian/ui-overhaul`): `outputs/ForeverCodex-1.0.0.zip`, 48 files, 199,915 bytes, SHA-256 `8b5ee4ed02ce253a6895e3d339880b4fcb07e23f14f6163ac8c298b335dcee57`. Same file list as round 1, so a `/reload` is enough for an install over round 1. Version stays 1.0.0.
 
+## 1.1.0: Lootdex, Wishlist, fight notes (December 14, 2026)
+Built on `meridian/ui-overhaul` over `eb3f9a3`; commit `9d0515f`. `outputs/ForeverCodex-1.1.0.zip`: 50 files, 210,422 bytes, SHA-256 `704f38599aa50327bb753a9e68ba2259fa3e7c7b5e9905a1e05501be8f067c0c`. Two new Lua files (`Wishlist.lua`, `Lootdex.lua`), so installing over 1.0.0 needs a full game restart, not a `/reload`.
+
+Appearance API finding: Blizzard's `forever` UI source (client 1.60.1.71427) documents `C_TransmogCollection` with `PlayerHasTransmog`, `PlayerHasTransmogByItemInfo`, `PlayerKnowsSource` and `GetItemInfo`, and its Camelot Wardrobe override calls `C_TransmogCollection.SetCollectedShown` and `SetUncollectedShown`. That is source evidence, not a runtime test. The Lootdex look mark calls `PlayerHasTransmogByItemInfo` (or `PlayerHasTransmog`) behind existence and `pcall` guards and shows nothing when the client gives no boolean answer. It checks the exact item only, not look-alike items.
+
+Owned detection: equipped gear (`GetInventoryItemID`) and bags (`GetItemCount`) are read directly; bank items count only when `GetItemCount(item, true)` reports them. Other characters and shared banks are not checked, and the Lootdex tooltip says so.
+
 ## Dark Jester Fae theme (December 12, 2026)
 Fifth preset in `Themes.lua`, built on the same keys as the other four, so every themed screen follows it. New seal `Media/ThemeJester.tga` (harlequin diamonds in a ring). Reading pages use dark plum with light ink instead of light paper. Tooltips use the native GameTooltip and are not themed in any theme. Not yet seen in game. The file list grew by one texture, so an install over the previous build needs a full client restart, not just `/reload`.
