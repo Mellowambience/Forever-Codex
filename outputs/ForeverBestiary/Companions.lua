@@ -69,7 +69,7 @@ function F.OpenCompanions()
             end)
             w.rows[index]=row
         end
-        button("Today's Page",P,-(435-U.bottom),F.OpenToday)
+        button(F.BACK_TO_TODAY,P,-(435-U.bottom),F.OpenToday)
         button("Player Voices",P+142,-(435-U.bottom),function() F.OpenPlayerVoices() end)
         w:SetScript("OnHide",function() w.stopCodexDrag(); F.ManagedHidden("companions") end)
     end

@@ -11,7 +11,7 @@ globals = {
 }
 -- Client API and optional companion addons (read only).
 read_globals = {
-  "CreateFrame", "GameTooltip", "InCombatLockdown", "time", "date", "UIParent", "GetTime", "C_AuctionHouse", "Minimap",
+  "CreateFrame", "GetInventoryItemID", "C_TransmogCollection", "GameTooltip", "InCombatLockdown", "time", "date", "UIParent", "GetTime", "C_AuctionHouse", "Minimap",
   "tinsert", "C_TradeSkillUI", "C_Timer", "C_Spell", "C_Map", "WorldMapFrame", "IsMouseButtonDown", "Enum", "C_Item",
   "UnitGUID", "GetRealZoneText", "UnitName", "UnitClass", "StaticPopup_Show", "SetItemRef", "ItemLocation", "C_Container",
   "UnitFactionGroup", "TooltipDataProcessor", "MouseIsOver", "GetRealmName", "GetCursorPosition", "DEFAULT_CHAT_FRAME",

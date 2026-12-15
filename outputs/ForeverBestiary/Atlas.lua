@@ -245,7 +245,7 @@ local function create()
     w.activityBody:SetSize(350, 242)
     w.scroll:SetScrollChild(w.activityBody)
     w.activity = label(w.activityBody, "", 0, 0, 343, "GameFontHighlightSmall")
-    w.back = button(w, "Back to Bestiary", P, -441, 155, function()
+    w.back = button(w, F.BACK_TO_BESTIARY, P, -441, 155, function()
         F.CreateUI()
         if F.ShowManaged("journal") then F.Render() end
     end)

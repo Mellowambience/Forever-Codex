@@ -1,5 +1,5 @@
 local _, F = ...
-F.version = "1.0.0"
+F.version = "1.1.0"
 F.observed, F.seenKills, F.seenLoot, F.seenCasts = {}, {}, {}, {}
 F.cacheKeys = setmetatable({}, {__mode = "k"})
 function F.Public(v) return not issecretvalue or not issecretvalue(v) end
@@ -201,6 +201,7 @@ function F.Loot()
             local r=t.record; local k=tostring(t.itemID); local l=r.loot[k] or {itemID=t.itemID,link=t.link,count=0}
             l.methods=l.methods or {}; local method=t.harvest or "Creature loot"; l.methods[method]=(l.methods[method] or 0)+t.quantity-previous
             l.count=l.count+t.quantity-previous; l.link=t.link; r.loot[k]=l
+            if F.WishlistSeen then F.SupportCall("Wishlist",F.WishlistSeen,t.itemID,t.link,r.name) end
             if t.harvest then
                 local p=r.professions[t.harvest] or {observed=true,materials={}}
                 p.observed=true; p.materials=p.materials or {}; p.materials[k]=t.link; r.professions[t.harvest]=p

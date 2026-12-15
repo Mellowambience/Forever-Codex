@@ -85,6 +85,7 @@ local function handleEvent(event,...)
     elseif event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_LIST_UPDATE" then F.QueueRecipeScan()
     elseif event=="BAG_UPDATE_DELAYED" or event=="GET_ITEM_INFO_RECEIVED" then
         F.Refresh()
+        if F.LootdexItemInfo then F.LootdexItemInfo() end
         F.RefreshGoldMaterials()
         if not F.safeMode then F.SellerEvent(event,...) end
     elseif auctionPriceEvents[event] then
@@ -111,6 +112,8 @@ local function commandHandler(command)
     if command=="professions" then F.OpenProfessions(); return end
     if command=="feedback" then F.OpenFeedback(); return end
     if command=="atlas" then F.OpenAtlas(); return end
+    if command=="lootdex" or command=="loot" then F.OpenLootdex(); return end
+    if command=="wishlist" or command=="wish" then F.OpenWishlist(); return end
     if command=="tale" or command=="tales" then F.OpenTales(); return end
     local noteStart=command:match("^tale%s+note%s+()")
     if noteStart then
@@ -146,7 +149,7 @@ local function commandHandler(command)
     elseif command=="target" then
         if F.Safe(InCombatLockdown) then F.Message("Preview the creature after combat."); return end
         F.CreateUI(); F.ShowManaged("journal"); F.Render(); F.PreviewTarget()
-    elseif command=="help" then F.Message("/fbc opens the codex. Commands: toggle, settings, news, today, companions, bestiary, gold, ledger, class, professions, atlas, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
+    elseif command=="help" then F.Message("/fbc opens the codex. Commands: toggle, settings, news, today, companions, bestiary, gold, ledger, class, professions, atlas, lootdex, wishlist, target, minimap, notify, group, sell, recipes, tale, restore, debug, report, safe.")
     elseif command=="resetpos" then F.ResetWindowPosition("journal")
     else F.Toggle() end
 end

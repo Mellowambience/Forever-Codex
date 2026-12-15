@@ -18,6 +18,10 @@ function F.RenderLoot(parent,r)
     end
     if not p.cut then p.cut=F.Dropdown(p,"AH cut: "..(F.db.settings.ahCut or 5).."%",0,-80,160,function() return {"AH cut: 5%","AH cut: 15%"} end,function(choice) F.db.settings.ahCut=choice=="AH cut: 15%" and 15 or 5; F.Refresh() end) end
     if not p.seller then p.seller=button(p,"Auction seller",175,-80,145,function() F.OpenSeller() end) end
+    if not p.lootdex then
+        p.lootdex=button(p,"Lootdex",327,-80,100,function() F.OpenLootdex() end)
+        F.SetTooltip(p.lootdex,"Every item you have seen drop, grouped by equip slot, with owned marks and your wishlist.")
+    end
     p:Show(); local ref=F.Reference(r.id)
     p.heading:SetText(ref and "Partial reference reports + your observations. No verified drop chances.\nSource: "..ref.source.." | checked "..ref.checked or "No reference coverage for this creature yet. Your observations appear below.\nSeen is not the same as personally acquired; no drop chance is inferred.")
     local entries=F.LootRows(r,p.query:GetText(),p.quality.value,p.kind.value)
@@ -28,10 +32,12 @@ function F.RenderLoot(parent,r)
         if not row then
             row=F.AddRowFeedback(CreateFrame("Button",nil,p)); row:SetWidth(560)
             row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(30,30); row.icon:SetPoint("TOPLEFT",0,-2)
-            row.title=text(row,"",38,0,400,"GameFontNormalSmall"); row.info=text(row,"",38,-18,410)
+            row.title=text(row,"",38,0,330,"GameFontNormalSmall"); row.info=text(row,"",38,-18,330)
             row.keep=button(row,"Keep",470,-25,85,function() F.KeepItem(row.entry.itemID) end)
             row.price=text(row,"",38,-65,515)
             row.track=button(row,"Track",470,0,85,function() local item=row.entry.itemID; F.TrackItem(item,F.db.trackedItems[item] and 0 or 1) end)
+            row.wish=button(row,"Wish",372,0,92,function() F.CycleWish(row.entry.itemID) end)
+            F.SetTooltip(row.wish,"Pin this item to your wishlist as gear, then as a look, then unpin. You are told in chat when it drops or when you loot it.")
             row:SetScript("OnEnter",function(self) F.ShowItemTooltip(self,self.entry.itemID,self.entry.info.link) end)
             row:SetScript("OnLeave",function() GameTooltip:Hide() end)
             row:SetScript("OnClick",function(self) if SetItemRef then SetItemRef("item:"..self.entry.itemID,self.entry.info.link,"LeftButton") end end)
@@ -51,6 +57,7 @@ function F.RenderLoot(parent,r)
         end
         row.price:SetText(price)
         row.track:SetText(F.db.trackedItems[entry.itemID] and "Untrack" or "Track")
+        row.wish:SetText(F.WishButtonText(entry.itemID))
         local titleHeight=math.max(14,row.title:GetStringHeight())
         row.info:ClearAllPoints(); row.info:SetPoint("TOPLEFT",38,-titleHeight-2)
         local priceTop=titleHeight+row.info:GetStringHeight()+5
@@ -108,5 +115,19 @@ function F.RenderNotes(parent,r)
             return options
         end,function(choice) local id=p.relatedIDs[choice]; if id then F.selected=id; F.db.settings.selected=id; p.related:SetChoice("Related discoveries"); F.Render() end end)
     end
-    p.prompt:SetText("Field note prompt\n"..F.FieldPrompt(r)); p:Show(); p:SetHeight(150); parent:SetHeight(170)
+    if not p.fightLabel then
+        p.fightLabel=text(p,"Fight notes (short, saved as you type)",0,-124,550,"GameFontNormalSmall")
+        p.fight=CreateFrame("EditBox",nil,p,"InputBoxTemplate"); p.fight:SetSize(540,25); p.fight:SetPoint("TOPLEFT",6,-142); p.fight:SetAutoFocus(false); p.fight:SetMaxLetters(300)
+        p.fight:SetScript("OnTextChanged",function(self)
+            local current=F.db and F.db.creatures[F.selected]
+            if not current or self.loading or F.readOnly then return end
+            local value=F.Safe(self.GetText,self)
+            if F.IsText(value) then current.fightNotes=value end
+        end)
+        p.fight:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+    end
+    local saved=r.fightNotes or ""
+    if F.Safe(p.fight.GetText,p.fight)~=saved then p.fight.loading=true; p.fight:SetText(saved); p.fight.loading=false end
+    if F.readOnly then p.fight:Disable() else p.fight:Enable() end
+    p.prompt:SetText("Field note prompt\n"..F.FieldPrompt(r)); p:Show(); p:SetHeight(185); parent:SetHeight(205)
 end

@@ -23,6 +23,9 @@ F.UI={
         hint="GameFontDisableSmall",      -- hints and empty-state help
     },
 }
+-- One wording for every button that returns to a hub: the Bestiary or Today's Page.
+F.BACK_TO_BESTIARY="Back to Bestiary"
+F.BACK_TO_TODAY="Back to Today"
 function F.Label(parent,role,value,x,y,width)
     local text=parent:CreateFontString(nil,"OVERLAY",F.UI.font[role] or role or F.UI.font.small)
     if x then text:SetPoint("TOPLEFT",x,y) end

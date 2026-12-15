@@ -1,5 +1,6 @@
 local _, F = ...
 F.schema=3
+F.WISHLIST_LIMIT=300
 local function count(v) return F.IsNumber(v) and math.max(0,math.min(1000000000,math.floor(v))) or 0 end
 local function str(v,limit)
     if not F.IsText(v) then return end
@@ -30,7 +31,7 @@ function F.CopyData(value,depth,seen)
 end
 function F.NormalizeRecord(npc,r)
     r=type(r)=="table" and r or {}
-    local out={id=npc,name=str(r.name) or ("Creature "..npc),kills=count(r.kills),notes=str(r.notes,2000) or "",favorite=r.favorite==true,zones={},variants={},abilities={},loot={},professions={},characters={},locations={},history={},appearances={}}
+    local out={id=npc,name=str(r.name) or ("Creature "..npc),kills=count(r.kills),notes=str(r.notes,2000) or "",fightNotes=str(r.fightNotes,300) or "",favorite=r.favorite==true,zones={},variants={},abilities={},loot={},professions={},characters={},locations={},history={},appearances={}}
     for _,k in ipairs({"kind","zone","classification","observedBuild"}) do out[k]=str(r[k]) end
     out.fieldStatus={}; for field,state in pairs(type(r.fieldStatus)=="table" and r.fieldStatus or {}) do if str(field) and (state=="restricted" or state=="unavailable") then out.fieldStatus[field]=state end end
     out.statBuild={}; for field,build in pairs(type(r.statBuild)=="table" and r.statBuild or {}) do if str(field) and str(build) then out.statBuild[field]=build end end
@@ -101,7 +102,7 @@ function F.LoadStorage(preserveBackup)
     if not F.readOnly and not preserveBackup and not recovered and type(source.creatures)=="table" and source.version~=F.schema then
         ForeverBestiaryBackup={created=time(),reason="Before schema "..F.schema.." migration",data=F.CopyData(raw)}
     end
-    local db={version=F.schema,creatures={},settings={},trackedItems={},trackedRecipes={},recipes={},acquired={},sourceLedger={}}
+    local db={version=F.schema,creatures={},settings={},trackedItems={},trackedRecipes={},recipes={},acquired={},sourceLedger={},wishlist={}}
     local removed=0
     for key,r in pairs(type(source.creatures)=="table" and source.creatures or {}) do local npc=id(key); if npc and type(r)=="table" then db.creatures[npc]=F.NormalizeRecord(npc,r) else removed=removed+1 end end
     local s=type(source.settings)=="table" and source.settings or {}
@@ -134,6 +135,14 @@ function F.LoadStorage(preserveBackup)
         if id(npc) and type(v)=="table" and F.IsNumber(v.distance) then db.settings.modelViews[id(npc)]={distance=math.max(.15,math.min(18,v.distance)),pan=F.IsNumber(v.pan) and math.max(-20,math.min(20,v.pan)) or 0,ratio=F.IsNumber(v.ratio) and math.max(.02,math.min(30,v.ratio)) or nil} end
     end
     for _,key in ipairs({"trackedItems","trackedRecipes","acquired"}) do for item,n in pairs(type(source[key])=="table" and source[key] or {}) do if id(item) then db[key][id(item)]=count(n) end end end
+    -- Wishlist: pinned items for gear or looks. Absent in older saves, so it starts empty.
+    local pinned=0
+    for item,w in pairs(type(source.wishlist)=="table" and source.wishlist or {}) do
+        if id(item) and type(w)=="table" and pinned<F.WISHLIST_LIMIT then
+            db.wishlist[id(item)]={kind=w.kind=="look" and "look" or "gear",added=F.IsNumber(w.added) and w.added or nil,seen=F.IsNumber(w.seen) and w.seen or nil,seenFrom=str(w.seenFrom,80),looted=F.IsNumber(w.looted) and w.looted or nil}
+            pinned=pinned+1
+        end
+    end
     for spell,r in pairs(type(source.recipes)=="table" and source.recipes or {}) do
         spell=id(spell)
         if spell and type(r)=="table" and str(r.name) then

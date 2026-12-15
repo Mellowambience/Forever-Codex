@@ -18,7 +18,7 @@ assert(C("1.0.0-rc.2","1.0.0-rc.1") == 1)
 assert(C("1.0.0-rc.1","1.0.0") == -1)
 assert(C("v1.0.1","1.0.0") == 1)
 assert(C("garbage","1.0.0") == nil and C(nil,"1.0.0") == nil and C("1.0","1.0.0") == nil)
-assert(F.version == "1.0.0")
+assert(F.version == "1.1.0")
 
 -- Changelog data: newest first, valid kinds, first entry is the installed version
 assert(type(F.Changelog) == "table" and #F.Changelog > 10)
@@ -33,7 +33,7 @@ for i, e in ipairs(F.Changelog) do
 end
 local first = ""
 for _, it in ipairs(F.Changelog[1].items) do first = first .. " " .. it.text end
-for _, needle in ipairs({"minimize button", "Settings chapter", "Dark Jester Fae", "What's New panel"}) do
+for _, needle in ipairs({"Lootdex", "Wishlist", "Fight notes", "Look collected", "Show older", "Back to Bestiary"}) do
     assert(first:find(needle, 1, true), "upcoming entry covers: " .. needle)
 end
 
@@ -45,9 +45,11 @@ s.newsSeenVersion = nil
 assert(F.NewsLoginAction() == "show", "never seen: show once")
 s.newsSeenVersion = "0.3.44"
 assert(F.NewsLoginAction() == "show", "older seen version: show")
-s.newsSeenVersion = "1.0.0"
-assert(F.NewsLoginAction() == "none", "same version: no repeat")
 s.newsSeenVersion = "1.1.0"
+assert(F.NewsLoginAction() == "none", "same version: no repeat")
+s.newsSeenVersion = "1.0.0"
+assert(F.NewsLoginAction() == "show", "the previous release sees the new 1.1.0 entry")
+s.newsSeenVersion = "1.2.0"
 assert(F.NewsLoginAction() == "silent", "downgrade: record quietly")
 s.newsSeenVersion = "0.3.44"; s.newsAutoPopup = false
 assert(F.NewsLoginAction() == "silent", "auto-popup off: no panel")
@@ -61,8 +63,8 @@ s.newsSeenVersion = "0.3.44"
 assert(F.CheckWhatsNew() == "show")
 local wn=ForeverCodexWhatsNew
 assert(wn and wn:IsShown(), "panel opened")
-assert(s.newsSeenVersion == "1.0.0", "seen version recorded")
-assert(#printed == 1 and printed[1] == "Forever Codex updated to 1.0.0 - /codex news", "one chat notice: " .. tostring(printed[1]))
+assert(s.newsSeenVersion == "1.1.0", "seen version recorded")
+assert(#printed == 1 and printed[1] == "Forever Codex updated to 1.1.0 - /codex news", "one chat notice: " .. tostring(printed[1]))
 F.CloseManaged("whatsNew")
 assert(F.CheckWhatsNew() == "none" and not wn:IsShown(), "not shown again")
 assert(#printed == 1)
@@ -70,13 +72,13 @@ assert(#printed == 1)
 -- Auto-popup off: notice only, no panel, still recorded
 s.newsSeenVersion = "0.3.44"; s.newsAutoPopup = false
 assert(F.CheckWhatsNew() == "silent" and not wn:IsShown())
-assert(s.newsSeenVersion == "1.0.0" and #printed == 1, "notice is printed once per session")
+assert(s.newsSeenVersion == "1.1.0" and #printed == 1, "notice is printed once per session")
 s.newsAutoPopup = true
 
 -- Saved keys survive a reload; existing keys are untouched
-s.newsAutoPopup = false; s.newsSeenVersion = "1.0.0"; s.theme = "Moonlit Silver"; s.uiScale = 1.1
+s.newsAutoPopup = false; s.newsSeenVersion = "1.1.0"; s.theme = "Moonlit Silver"; s.uiScale = 1.1
 F.LoadStorage()
-assert(F.db.settings.newsAutoPopup == false and F.db.settings.newsSeenVersion == "1.0.0", "news keys persist")
+assert(F.db.settings.newsAutoPopup == false and F.db.settings.newsSeenVersion == "1.1.0", "news keys persist")
 assert(F.db.settings.theme == "Moonlit Silver" and math.abs(F.db.settings.uiScale - 1.1) < 1e-9, "existing settings kept")
 F.db.settings.newsAutoPopup = true
 ForeverBestiaryDB.settings.newsSeenVersion = "not a version!!"

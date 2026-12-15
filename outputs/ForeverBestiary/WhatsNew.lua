@@ -73,9 +73,21 @@ end
 
 local KIND_COLOR = {New = "6fdc8c", Fixed = "f0c060", Changed = "8fc8f0"}
 
-local function buildText()
+-- The newest versions are shown in full; older history sits behind a "Show older" toggle.
+F.NEWS_EXPANDED = 4
+-- Returns the entries to display and how many older ones are folded away.
+function F.NewsEntries(showAll)
+    local all = F.Changelog or {}
+    if showAll then return all, 0 end
+    local shown = {}
+    for i = 1, math.min(F.NEWS_EXPANDED, #all) do shown[i] = all[i] end
+    return shown, #all - #shown
+end
+
+local function buildText(showAll)
     local lines = {}
-    for _, entry in ipairs(F.Changelog or {}) do
+    local entries, hidden = F.NewsEntries(showAll)
+    for _, entry in ipairs(entries) do
         local head = "|cffffd27a" .. entry.version .. "|r"
         if entry.label then head = head .. " |cffb0a8a0" .. entry.label .. "|r" end
         if entry.date then head = head .. "  |cffb0a8a0" .. entry.date .. "|r" end
@@ -86,6 +98,9 @@ local function buildText()
             lines[#lines + 1] = "  |cff" .. color .. item.kind .. ":|r " .. item.text
         end
         lines[#lines + 1] = " "
+    end
+    if hidden > 0 then
+        lines[#lines + 1] = "|cffb0a8a0" .. hidden .. " older version" .. (hidden == 1 and "" or "s") .. " hidden. Use Show older to read them.|r"
     end
     return table.concat(lines, "\n")
 end
@@ -109,6 +124,12 @@ local function create()
     w.text:SetJustifyH("LEFT")
     w.TintText(w.text, "body")
 
+    w.older = F.Button(w, "Show older", WIDTH - P - 170, -36, 170, function()
+        w.showOlder = not w.showOlder
+        w.scroll:SetVerticalScroll(0)
+        w.refresh()
+    end)
+    F.SetTooltip(w.older, "Show or hide the history of earlier versions.")
     w.bugLabel = F.Label(w, "label", "Report a bug: select the address and press Ctrl+C to copy it.", P, -384, WIDTH - 2 * P)
     w.email = CreateFrame("EditBox", nil, w, "InputBoxTemplate")
     w.email:SetPoint("TOPLEFT", P + 6, -404)
@@ -135,7 +156,10 @@ local function create()
 
     function w.refresh()
         w.subtitle:SetText("Installed version " .. tostring(F.version))
-        w.text:SetText(buildText())
+        local _, hidden = F.NewsEntries(false)
+        w.text:SetText(buildText(w.showOlder))
+        w.older:SetText(w.showOlder and "Hide older" or ("Show older (" .. hidden .. ")"))
+        F.SetEnabled(w.older, hidden > 0, "There are no older versions to show.")
         w.body:SetHeight(math.max(290, w.text:GetStringHeight() + 12))
         w.email:SetText(F.CONTACT_EMAIL or "")
         w.auto:SetText(F.NewsAutoPopupEnabled() and "Auto-popup: On (click to turn off)" or "Auto-popup: Off (click to turn on)")
@@ -148,6 +172,7 @@ end
 function F.OpenWhatsNew()
     if not F.db or F.Safe(InCombatLockdown) then return end
     if not window then create() end
+    window.showOlder = false
     window.refresh()
     window.scroll:SetVerticalScroll(0)
     F.ShowManaged("whatsNew")

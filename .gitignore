@@ -31,3 +31,4 @@ outputs/*
 !work/test_card_exporter.js
 !work/test_package.py
 !work/test_first_launch.py
+!work/test_lootdex.py

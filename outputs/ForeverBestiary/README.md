@@ -1,4 +1,8 @@
-# Forever Codex 1.0.0
+# Forever Codex 1.1.0
+
+## Lootdex, Wishlist and fight notes
+
+Type **/fbc lootdex** or use the Lootdex button on a creature's Loot tab to see every item you have seen drop, grouped by equip slot, with the creatures that drop it, where, and an owned mark (equipped, bags, and bank when the game reports it; other characters and shared banks are not checked). Press **Wish** on any item to pin it as gear or as a look, and **/fbc wishlist** shows your pins; you get a chat line when a pinned item drops or you loot it. The Notes tab has a short fight note for each creature.
 
 ## Start on Today's Page
 

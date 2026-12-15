@@ -4,7 +4,11 @@ Kill a mob. Learn something. Make a plan for the next adventure.
 
 I started this because I wanted a bestiary that filled itself as I played WoW Forever. It grew into a personal codex: creatures, loot, professions, and stories from the road, all in one grimoire.
 
-Current version: **1.0.0**. The feature set is frozen for 1.0; later updates are fixes and compatibility work. Assisted auction selling is still experimental: live posting has not been verified.
+Current version: **1.1.0**. 1.1 adds the Lootdex, Wishlist and fight notes on top of the 1.0 feature set. Assisted auction selling is still experimental: live posting has not been verified.
+
+## Lootdex, Wishlist and fight notes
+
+Type **/fbc lootdex** or use the Lootdex button on a creature's Loot tab to see every item you have seen drop, grouped by equip slot, with the creatures that drop it, where, and an owned mark (equipped, bags, and bank when the game reports it; other characters and shared banks are not checked). Press **Wish** on any item to pin it as gear or as a look, and **/fbc wishlist** shows your pins; you get a chat line when a pinned item drops or you loot it. The Notes tab has a short fight note for each creature.
 
 ## Start on Today's Page
 

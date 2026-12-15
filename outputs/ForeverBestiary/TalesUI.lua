@@ -611,7 +611,7 @@ local function createWindow()
         edit:HighlightText()
         status("Press " .. copyShortcut() .. " to copy, then paste the passage into chat.")
     end)
-    w.back = button(w, "Back to Bestiary", 578, -445, 131, function()
+    w.back = button(w, F.BACK_TO_BESTIARY, 578, -445, 131, function()
         F.CreateUI()
         if F.ShowManaged("journal") then F.Render() end
     end)

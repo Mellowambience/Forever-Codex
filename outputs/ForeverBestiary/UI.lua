@@ -270,7 +270,7 @@ function F.ToggleExpandedViewer()
                 F.Message("This model appearance could not be loaded.")
             end
         end)
-        button(expanded,"Back to codex",292,-552,160,function()
+        button(expanded,F.BACK_TO_BESTIARY,292,-552,160,function()
             if F.ShowManaged("journal") then F.Render() end
         end)
         expanded:SetScript("OnHide",function()

@@ -103,6 +103,7 @@ function F.PersonalLoot(message,lineID)
                             local ledger=F.db.sourceLedger[context.ledgerKey]; if ledger then ledger.confirmed=(ledger.confirmed or 0)+quantity end
                         end
                     end
+                    if F.WishlistLooted then F.SupportCall("Wishlist",F.WishlistLooted,itemID,link) end
                     if F.RecordTaleLoot then F.SupportCall("Tale loot",F.RecordTaleLoot,itemID,link,quantity,profession) end
                     F.Refresh(); return
                 end

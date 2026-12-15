@@ -532,7 +532,7 @@ function createTitleNav(name,frame)
     button.label:SetPoint("CENTER")
     button.label:SetText(home and "< Today" or "Settings")
     button.codexTarget=home and "today" or "settings"
-    button.tooltip=home and "Back to Today's Page" or "Window scale and background opacity"
+    button.tooltip=home and F.BACK_TO_TODAY or "Window scale and background opacity"
     button:SetScript("OnClick",function()
         if home then F.OpenToday() elseif F.OpenSettings then F.OpenSettings() end
     end)

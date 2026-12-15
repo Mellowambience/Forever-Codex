@@ -276,7 +276,7 @@ function F.OpenSeller()
             if F.salePending then F.Safe(C_AuctionHouse and C_AuctionHouse.CancelSell) end
             F.salePending=nil; status("Queue refreshed. Failed listings can lose their deposit."); F.RefreshSeller()
         end),"Rebuild the queue from your bags.")
-        button(w,"Back to codex",244,-550,112,function() F.CreateUI(); F.ShowManaged("journal"); F.Render() end)
+        button(w,F.BACK_TO_BESTIARY,240,-550,120,function() F.CreateUI(); F.ShowManaged("journal"); F.Render() end)
         button(w,"Close",364,-550,80,function() F.CloseManaged("seller") end)
     end
     F.ArrangeSeller(); F.ShowManaged("seller")

@@ -1,3 +1,13 @@
+# 1.1.0
+
+- Lootdex: open it with /fbc lootdex or the Lootdex button on a creature's Loot tab. It lists every item you have seen drop, grouped by equip slot, and you can filter by rarity, slot and owned or missing, or search by item or creature name.
+- Each Lootdex row shows the creatures the item dropped from and where; click a creature to open its Loot tab in the Bestiary. An owned mark shows equipped, in bags, or in bank when the game reports it. Other characters and shared banks are not checked, and the tooltip says so.
+- Lootdex shows "Look collected" or "Look not collected" on armor and weapons when the game's appearance collection answers. If the client gives no answer, no mark is shown.
+- Wishlist: press Wish on a Lootdex row or on a creature's Loot tab to pin an item as gear or as a look; press again to switch, then unpin. /fbc wishlist shows pinned items with the creatures that drop them and where. You get a chat line when a pinned item appears in loot and when you loot it, and the row is marked. There is no best-in-slot list.
+- Fight notes: a short, editable note for each creature in the Notes tab, saved as you type.
+- What's New shows the newest four versions in full; older history is behind a Show older button.
+- Buttons that return to the Bestiary now all say Back to Bestiary, and the button that returns to Today's Page says Back to Today (they were Back to codex and Today's Page).
+
 # 1.0.0
 
 - Start on Today's Page, record discoveries in the Bestiary and Atlas, and write Campfire Tales from your adventures.
